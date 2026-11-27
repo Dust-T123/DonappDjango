@@ -13,10 +13,8 @@ from django.core.cache import cache
 from ..forms import DonappPasswordResetForm, DonappSetPasswordForm, RegistroForm
 from ..models import Usuario
 from ..utils import PANEL_POR_ROL, ruta_por_rol
-from passlib.context import CryptContext
 
 BACKEND = 'django.contrib.auth.backends.ModelBackend'
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 # Límite de intentos fallidos de inicio de sesión (por correo y por IP).
 MAX_INTENTOS_LOGIN = 5          # por correo
@@ -74,28 +72,14 @@ def login_view(request):
             _registrar_fallo(request, email)
             messages.error(request, 'Contraseña incorrecta. Verifica tus credenciales.')
         else:
-            # Compatibilidad con hashes de Laravel ($2y$/$2a$), Django (pbkdf2/bcrypt) y texto plano
-            hash_db = getattr(usuario, 'contrasena', usuario.password)
-            es_valida = False
-
-            try:
-                if hash_db.startswith('$2y$') or hash_db.startswith('$2a$'):
-                    es_valida = pwd_context.verify(contrasena, hash_db)
-                elif hash_db.startswith('pbkdf2_') or hash_db.startswith('bcrypt'):
-                    es_valida = usuario.check_password(contrasena)
-                else:
-                    es_valida = (contrasena == hash_db)
-            except Exception:
-                es_valida = usuario.check_password(contrasena)
-
-            if not es_valida:
-                _registrar_fallo(request, email)
-                messages.error(request, 'Contraseña incorrecta. Verifica tus credenciales.')
-            else:
-                _limpiar_fallos(request, email)
-                login(request, usuario, backend=BACKEND)
-                # Redirección directa según el rol del usuario autenticado
-                return redirect(ruta_por_rol(usuario))
+            # check_password() ya verificó la contraseña con los hashers de settings.py (pbkdf2/bcrypt)
+            # y, si el hash era antiguo, lo re-hasheó con el preferido. Los hashes crudos de Laravel
+            # ($2y$) se convierten UNA vez con `manage.py normalizar_hashes_laravel`; aquí no se aceptan
+            # ni hashes crudos ni contraseñas en texto plano.
+            _limpiar_fallos(request, email)
+            login(request, usuario, backend=BACKEND)
+            # Redirección directa según el rol del usuario autenticado
+            return redirect(ruta_por_rol(usuario))
 
     return render(request, 'core/login.html')
 

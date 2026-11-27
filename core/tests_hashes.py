@@ -187,3 +187,36 @@ class SaveParcialTests(TestCase):
             u.save()                                          # guardado completo: sí valida
         with self.assertRaises(ValidationError):
             u.save(update_fields=['fecha_nacimiento', 'estado'])   # toca un campo validado: valida
+
+
+@override_settings(PASSWORD_HASHERS=HASHERS_REALES)
+class LoginNoAceptaFormatosInsegurosTests(TestCase):
+    """Contrato del login: solo entra quien pasa check_password(). Ni texto plano ni $2y$ crudo."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()                       # los intentos fallidos bloquean por correo/IP durante 15 min
+
+    def entrar(self, correo, clave=CLAVE):
+        return self.client.post(reverse('login'), {'email': correo, 'contrasena': clave})
+
+    def test_contrasena_en_texto_plano_en_la_bd_no_entra(self):
+        con_hash(crear_usuario('plano@x.co'), CLAVE)
+        r = self.entrar('plano@x.co')
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue('Contraseña incorrecta' in r.content.decode())
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_hash_crudo_de_laravel_no_entra_hasta_normalizarlo(self):
+        usuario = con_hash(crear_usuario('laravel@x.co'), hash_php())
+        self.assertEqual(self.entrar('laravel@x.co').status_code, 200)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        normalizar_hashes(Usuario)
+        self.assertRedirects(self.entrar('laravel@x.co'), reverse('dashboard_usuario'), fetch_redirect_response=False)
+
+    def test_el_login_valido_verifica_la_contrasena_una_sola_vez(self):
+        from unittest import mock
+        usuario = crear_usuario('uno@x.co')
+        with mock.patch.object(Usuario, 'check_password', autospec=True, return_value=True) as comprobar:
+            self.entrar('uno@x.co')
+        self.assertEqual(comprobar.call_count, 1)
