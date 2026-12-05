@@ -81,9 +81,54 @@ Abrir <http://127.0.0.1:8000/>.
 
 Los datos de ejemplo incluyen 42 categorías, 2 eventos, 2 donaciones, 2 solicitudes y 1 visita domiciliaria.
 
+## Estructura del proyecto
+
+El código está dividido en apps por dominio. Cada una tiene sus propios modelos, formularios, vistas, URLs,
+plantillas, archivos estáticos, migraciones y pruebas.
+
+| App | Responsabilidad |
+|---|---|
+| `core` | Infraestructura compartida: plantilla base, diseño, utilidades, correo genérico. **No tiene modelos ni depende de otras apps.** |
+| `cuentas` | Usuarios y roles, inicio de sesión, registro, recuperación de contraseña, seguridad de sesión, correcciones de datos personales |
+| `categorias` | Categorías de donaciones y solicitudes |
+| `donaciones` | Donaciones y su relación con el donante |
+| `solicitudes` | Solicitudes de ayuda |
+| `eventos` | Eventos de la fundación |
+| `visitas` | Visitas domiciliarias y su bitácora |
+| `paneles` | Los tres dashboards (donante, asistente, administrador): reúnen datos de varios dominios |
+| `publico` | Página de inicio, términos y la API pública (`/api/...`) |
+
+Las apps solo pueden depender de las que están "debajo" (una prueba lo verifica). Detalle, diagrama y guía para
+agregar funcionalidades en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
+
+## Si ya tienes una base de datos creada con la versión anterior
+
+La versión anterior tenía una sola app (`core`). Las tablas **conservan su nombre** (`core_usuario`, ...), así que
+no se mueve ningún dato; solo hay que avisarle a Django que las migraciones iniciales de las apps nuevas ya
+están aplicadas. Haz primero una copia de seguridad de la base y luego:
+
+```powershell
+py manage.py adoptar_migraciones_core --dry-run   # solo informa
+py manage.py adoptar_migraciones_core
+py manage.py migrate
+```
+
+Si la base es nueva no hace falta: basta con `py manage.py migrate`. Si el comando dice que faltan migraciones
+de `core`, primero pon la base al día con el código anterior (`git checkout <commit anterior>` y `py manage.py migrate`).
+
+## Pruebas
+
+```powershell
+py manage.py test                    # todas
+py manage.py test cuentas            # solo una app
+```
+
+Las pruebas de `core/tests/test_arquitectura.py` hacen fallar la ejecución si una app importa de una capa que no debe.
+
 ## Notas
 
-- Django usa las tablas `core_*`. Las tablas sin ese prefijo (`usuario`, `categoria`, ...) vienen
+- Django usa las tablas `core_*` (el prefijo es histórico: las apps ya no se llaman `core`, pero las tablas
+  conservan el nombre para no tocar los datos). Las tablas sin ese prefijo (`usuario`, `categoria`, ...) vienen
   de un volcado antiguo de PostgreSQL y **no se usan**; no hace falta restaurarlo.
 - Nunca subas el `.env` al repositorio.
 - Antes de empezar a trabajar: `git pull origin <tu-rama>`. Al terminar:
@@ -91,6 +136,8 @@ Los datos de ejemplo incluyen 42 categorías, 2 eventos, 2 donaciones, 2 solicit
 
 ## Problemas frecuentes
 
+- `InconsistentMigrationHistory ... admin.0001_initial is applied before its dependency cuentas.0001_initial`:
+  la base viene de la versión anterior; ejecuta primero `py manage.py adoptar_migraciones_core` (ver arriba).
 - `No module named 'xxx'`: el entorno virtual no está activo o faltan dependencias
   (`pip install -r requirements.txt`).
 - `password authentication failed`: la contraseña del `.env` no coincide con la de tu PostgreSQL.

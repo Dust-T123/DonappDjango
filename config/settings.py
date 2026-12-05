@@ -33,6 +33,14 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'core',
+    'cuentas',
+    'categorias',
+    'donaciones',
+    'solicitudes',
+    'eventos',
+    'visitas',
+    'paneles',
+    'publico',
 ]
 
 MIDDLEWARE = [
@@ -42,7 +50,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
-    'core.middleware.SesionSeguraMiddleware',   # va después de sesión, auth y mensajes
+    'cuentas.middleware.SesionSeguraMiddleware',   # va después de sesión, auth y mensajes
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -92,7 +100,7 @@ DATABASES = {
 }
 
 # ── Autenticación ────────────────────────────────────────────────────────────
-AUTH_USER_MODEL = 'core.Usuario'
+AUTH_USER_MODEL = 'cuentas.Usuario'
 
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'index'

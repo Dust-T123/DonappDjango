@@ -9,8 +9,8 @@ from django.core.management.base import BaseCommand
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
-from core.hashes import normalizar_hashes
-from core.models import Usuario
+from django.conf import settings
+from django.contrib.auth import get_user_model
 
 ROLES_VALIDOS = {'administrador', 'asistente', 'donante'}
 
@@ -39,6 +39,13 @@ class Command(BaseCommand):
         with connection.cursor() as cur:
             cur.execute(sql, params)
             return cur.fetchall()
+
+    @staticmethod
+    def modelos_del_proyecto():
+        """Modelos de TODAS las apps del proyecto (las que viven bajo BASE_DIR), no solo de una."""
+        for config in apps.get_app_configs():
+            if str(config.path).startswith(str(settings.BASE_DIR)):
+                yield from config.get_models(include_auto_created=True)
 
     def handle(self, *args, **opciones):
         self.hallazgos = []
@@ -95,7 +102,7 @@ class Command(BaseCommand):
         self.titulo('3. Tablas que Django espera y cuántas filas ve')
         existentes = set(connection.introspection.table_names())
         self.tablas_esperadas = []
-        for modelo in apps.get_app_config('core').get_models(include_auto_created=True):
+        for modelo in self.modelos_del_proyecto():
             tabla = modelo._meta.db_table
             self.tablas_esperadas.append(tabla)
             if tabla not in existentes:
@@ -186,6 +193,7 @@ class Command(BaseCommand):
         self.titulo('7. Usuarios (lo que el login y los paneles necesitan)')
         if 'core_usuario' not in connection.introspection.table_names():
             return
+        Usuario = get_user_model()
         total = Usuario.objects.count()
         if not total:
             self.aviso('No hay ningún usuario.')
@@ -204,6 +212,7 @@ class Command(BaseCommand):
         otros = sorted(e for e in por_estado if e not in ('activo', 'inactivo'))
         if otros:
             self.mal(f'Estados desconocidos {otros}: solo "activo" puede iniciar sesión.')
+        from cuentas.hashes import normalizar_hashes   # importación diferida: core no depende de cuentas
         crudos = normalizar_hashes(Usuario, dry_run=True)
         if crudos['convertidos']:
             self.mal(f'{crudos["convertidos"]} usuario(s) con contraseña de Laravel ($2y$...) sin convertir: '
