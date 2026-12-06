@@ -1,0 +1,382 @@
+{% extends 'core/layouts/app.html' %}
+{% load static %}
+
+{% block title %}Donapp{% endblock %}
+
+{% block styles %}
+    <link rel="stylesheet" href="{% static 'assets/css/styles.css' %}">
+{% endblock %}
+{% block styles_late %}
+    <link rel="stylesheet" href="{% static 'assets/css/landing.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<header class="site-nav" id="site-nav">
+    <div class="site-nav-inner">
+        <a class="site-nav-brand" href="#inicio" aria-label="Donapp, volver al inicio">
+            <img class="logo-light" src="{% static 'assets/uploads/Red-Logo.png' %}" alt="Donapp">
+            <img class="logo-dark" src="{% static 'assets/uploads/White-Logo.png' %}" alt="">
+        </a>
+        <nav class="site-nav-links" aria-label="Secciones de la página">
+            <a href="#impacto">Impacto</a>
+            <a href="#como-funciona">Cómo funciona</a>
+            <a href="#nosotros">Nosotros</a>
+            <a href="#eventos">Eventos</a>
+            <a href="#galeria">Galería</a>
+        </nav>
+        <div class="site-nav-cta">
+            <a class="btn btn-secondary btn-sm" href="{% url 'login' %}">Iniciar sesión</a>
+            <a class="btn btn-primary btn-sm" href="{% url 'registro' %}">Registrarse</a>
+        </div>
+    </div>
+</header>
+
+<div id="landing-page" class="page active">
+
+    <!-- ===== HERO ===== -->
+    <section class="hero-video-section" id="inicio">
+        <div class="hero-particles" id="particles-container"></div>
+        <div class="hero-overlay"></div>
+
+        <div class="hero-video-content">
+            <a href="{% url 'index' %}">
+                <img src="{% static 'assets/uploads/Red-Logo.png' %}" alt="Donapp Logo" class="logo-site logo-light">
+                <img src="{% static 'assets/uploads/White-Logo.png' %}" alt="" class="logo-site logo-dark">
+            </a>
+            <span class="hero-eyebrow"><span class="dot" aria-hidden="true"></span>Fundación CES Waldorf · Ciudad Bolívar</span>
+            <h1 class="hero-title">
+                <span class="title-gradient">Dona</span> lo que no usas,<br>
+                <span class="title-gradient">Recibe</span> lo que necesitas
+            </h1>
+            <p class="hero-subtitle">
+                Conectamos a la comunidad de Ciudad Bolívar a través de donaciones seguras
+                y verificadas para la fundación CES Waldorf.
+            </p>
+            <div class="hero-buttons">
+                <a class="btn btn-primary" href="{% url 'login' %}">Iniciar Sesión</a>
+                <a class="btn btn-secondary" href="{% url 'registro' %}">Registrarse</a>
+            </div>
+
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <span class="stat-icon"><i class="fa-solid fa-gift" aria-hidden="true"></i></span>
+                    <div>
+                        <strong>+{{ statsDonaciones }}</strong>
+                        <span>Donaciones</span>
+                    </div>
+                </div>
+                <div class="hero-stat">
+                    <span class="stat-icon"><i class="fa-solid fa-user-group" aria-hidden="true"></i></span>
+                    <div>
+                        <strong>+{{ statsUsuarios }}</strong>
+                        <span>Usuarios</span>
+                    </div>
+                </div>
+                <div class="hero-stat">
+                    <span class="stat-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></span>
+                    <div>
+                        <strong>{{ statsEventos }}</strong>
+                        <span>Eventos activos</span>
+                    </div>
+                </div>
+                <div class="hero-stat">
+                    <span class="stat-icon"><i class="fa-solid fa-location-dot" aria-hidden="true"></i></span>
+                    <div>
+                        <strong>1</strong>
+                        <span>Punto de entrega</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Indicador de actualización en vivo -->
+            <div class="hero-live">
+                <span id="stats-live-indicator" class="live-pill"><span class="dot" aria-hidden="true"></span>Actualizando en tiempo real</span>
+            </div>
+        </div>
+    </section>
+
+    <div class="landing-container">
+
+                <!-- ===== IMPACTO EN VIVO ===== -->
+        <section class="impacto-section" id="impacto" aria-labelledby="impacto-title" data-reveal>
+            <div class="section-head rise">
+                <span class="eyebrow"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Impacto en vivo</span>
+                <h2 class="section-title" id="impacto-title">Cada donación cuenta</h2>
+                <p class="section-subtitle">Las cifras se leen directamente de la plataforma y se actualizan solas. Pasa el cursor sobre los gráficos para ver el detalle.</p>
+            </div>
+            <div class="kpi-grid">
+                <article class="kpi-card rise">
+                    <div class="kpi-icon"><i class="fa-solid fa-gift" aria-hidden="true"></i></div>
+                    <div class="kpi-num" data-kpi="total_donaciones" aria-live="polite">{{ statsDonaciones|default:0 }}</div>
+                    <div class="kpi-label">Donaciones registradas</div>
+                    <div class="kpi-meter" role="presentation"><i id="meter-donaciones"></i></div>
+                    <div class="kpi-foot"><span id="foot-donaciones">Calculando…</span></div>
+                </article>
+                <article class="kpi-card rise">
+                    <div class="kpi-icon"><i class="fa-solid fa-hand-holding-heart" aria-hidden="true"></i></div>
+                    <div class="kpi-num" data-kpi="total_solicitudes" aria-live="polite">0</div>
+                    <div class="kpi-label">Solicitudes recibidas</div>
+                    <div class="kpi-meter" role="presentation"><i id="meter-solicitudes"></i></div>
+                    <div class="kpi-foot"><span id="foot-solicitudes">Calculando…</span></div>
+                </article>
+                <article class="kpi-card rise">
+                    <div class="kpi-icon"><i class="fa-solid fa-user-group" aria-hidden="true"></i></div>
+                    <div class="kpi-num" data-kpi="total_donantes" aria-live="polite">{{ statsUsuarios|default:0 }}</div>
+                    <div class="kpi-label">Donantes activos</div>
+                    <div class="kpi-foot"><span>Personas que ya hacen parte de la comunidad</span></div>
+                </article>
+                <article class="kpi-card rise">
+                    <div class="kpi-icon"><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></div>
+                    <div class="kpi-num" data-kpi="eventos_activos" aria-live="polite">{{ statsEventos|default:0 }}</div>
+                    <div class="kpi-label">Eventos activos</div>
+                    <div class="kpi-foot"><span>Con entrega o jornada abierta</span></div>
+                </article>
+            </div>
+            <div class="chart-grid">
+                <article class="chart-card rise">
+                    <h3>Estado de las donaciones</h3>
+                    <p>Aprobadas, pendientes y otros estados.</p>
+                    <div class="chart-box"><canvas id="chart-donaciones" role="img" aria-label="Gráfico circular con el estado de las donaciones"></canvas></div>
+                </article>
+                <article class="chart-card rise">
+                    <h3>Donaciones y solicitudes</h3>
+                    <p>Total frente a las aprobadas.</p>
+                    <div class="chart-box"><canvas id="chart-solicitudes" role="img" aria-label="Gráfico de barras con el total y las aprobadas de donaciones y solicitudes"></canvas></div>
+                </article>
+            </div>
+            <p class="impact-status" id="impact-status" role="status"></p>
+        </section>
+
+        <!-- ===== CÓMO FUNCIONA ===== -->
+        <div class="features-section" id="como-funciona" data-reveal>
+            <div class="section-head rise"><span class="eyebrow">Paso a paso</span><h2 class="section-title">¿Cómo funciona?</h2></div>
+            <div class="features-grid">
+                <div class="feature-card rise">
+                    <div class="feature-number">01</div>
+                    <h3>Regístrate</h3>
+                    <p>Crea tu cuenta en Donapp y forma parte de la comunidad solidaria de Ciudad Bolívar</p>
+                </div>
+                <div class="feature-card rise">
+                    <div class="feature-number">02</div>
+                    <h3>Publica</h3>
+                    <p>Ofrece productos que ya no usas o solicita lo que necesitas a través de la plataforma</p>
+                </div>
+                <div class="feature-card rise">
+                    <div class="feature-number">03</div>
+                    <h3>Acércate</h3>
+                    <p>La fundación CES Waldorf gestiona la entrega. Todo se hace en Sierra Morena, Ciudad Bolívar</p>
+                </div>
+                <div class="feature-card rise">
+                    <div class="feature-number">04</div>
+                    <h3>Impacta</h3>
+                    <p>Cada donación ayuda a reutilizar y darle una segunda oportunidad a los productos</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== SOBRE NOSOTROS ===== -->
+        <section class="sobre-nosotros-section" id="nosotros" data-reveal>
+            <div class="sobre-content">
+                <div class="sobre-text rise">
+                    <span class="sobre-tag">¿Quiénes somos?</span>
+                    <h2 class="sobre-title">Fundación CES Waldorf</h2>
+                    <p class="sobre-description">
+                        Somos una organización ubicada en <strong>Sierra Morena, Ciudad Bolívar</strong>,
+                        dedicada a promover el desarrollo integral del ser humano a través del arte.
+                        Trabajamos con niños, jóvenes y adultos en la transformación de sus condiciones de vida.
+                    </p>
+                    <div class="sobre-mision-vision">
+                        <div class="mv-card">
+                            <div class="mv-icon"><i class="fa-solid fa-bullseye"></i></div>
+                            <div>
+                                <h4>Misión</h4>
+                                <p>Corporación sin ánimo de lucro que contribuye a la formación de niños, jóvenes y familias en condición de vulnerabilidad, mediante programas educativos, artísticos y culturales que rescaten su individualidad y promuevan el desarrollo solidario y comunitario.</p>
+                            </div>
+                        </div>
+                        <div class="mv-card">
+                            <div class="mv-icon"><i class="fa-solid fa-eye"></i></div>
+                            <div>
+                                <h4>Visión</h4>
+                                <p>Ser una entidad reconocida por su proyección social y estrategias de desarrollo autosostenible, por la dignificación de las condiciones de vida y la protección de los derechos humanos de las comunidades marginales.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <a href="https://www.ceswaldorf.org/" target="_blank" class="btn btn-primary sobre-btn">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        Conoce más sobre nosotros
+                    </a>
+                </div>
+                <div class="sobre-visual rise">
+                    <div class="sobre-badge-grid">
+                        <div class="sobre-badge">
+                            <i class="fa-solid fa-child-reaching"></i>
+                            <span>Niños y jóvenes</span>
+                        </div>
+                        <div class="sobre-badge">
+                            <i class="fa-solid fa-palette"></i>
+                            <span>Arte y cultura</span>
+                        </div>
+                        <div class="sobre-badge">
+                            <i class="fa-solid fa-heart"></i>
+                            <span>Comunidad</span>
+                        </div>
+                        <div class="sobre-badge">
+                            <i class="fa-solid fa-graduation-cap"></i>
+                            <span>Educación</span>
+                        </div>
+                        <div class="sobre-badge sobre-badge-main">
+                            <i class="fa-solid fa-location-dot"></i>
+                            <a href="https://maps.app.goo.gl/vnfgQmNTdWB2v4Yg7" class="link-sin-subrayado">
+                                <span>Sierra Morena<br>Ciudad Bolívar</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== PRÓXIMOS EVENTOS (cargados desde API REST) ===== -->
+        <div class="publicaciones-section" id="eventos" data-reveal>
+            <div class="section-head rise">
+                <span class="eyebrow">Agenda</span>
+                <h2 class="section-title">Próximos Eventos</h2>
+                <p class="section-subtitle">Entérate de las próximas actividades de la fundación</p>
+                <span class="live-pill badge-tiempo-real"><span class="dot" aria-hidden="true"></span>Datos en tiempo real<span id="eventos-api-count" class="live-count"></span></span>
+            </div>
+
+            <!-- Spinner mientras carga -->
+            <div id="eventos-api-spinner" style="display:flex;justify-content:center;padding:3rem 0">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--color-text-muted)">
+                    <i class="fa-solid fa-spinner fa-spin" style="font-size:2rem;color:var(--color-primary)"></i>
+                    <span style="font-size:0.9rem">Cargando eventos...</span>
+                </div>
+            </div>
+
+            <!-- Grid llenado por JS desde la API -->
+            <div id="eventos-api-grid" class="publicaciones-grid"></div>
+        </div>
+
+        <!-- ===== GALERÍA ===== -->
+        <section class="galeria-section" id="galeria" aria-labelledby="galeria-title" data-reveal>
+            <div class="section-head rise">
+                <span class="eyebrow"><i class="fa-regular fa-images" aria-hidden="true"></i> Galería</span>
+                <h2 class="section-title" id="galeria-title">Momentos de la comunidad</h2>
+                <p class="section-subtitle">Imágenes de los eventos publicados por la fundación. Haz clic en una para verla en grande.</p>
+            </div>
+            <div id="gal-grid" class="gal-grid" aria-busy="true">
+                <div class="gal-skeleton"></div><div class="gal-skeleton"></div><div class="gal-skeleton"></div><div class="gal-skeleton"></div><div class="gal-skeleton"></div>
+            </div>
+        </section>
+
+
+    </div>
+</div>
+
+<!-- ===== VISOR DE GALERÍA ===== -->
+<dialog id="lightbox" class="lightbox" aria-label="Visor de imágenes">
+    <button type="button" class="lb-btn lb-close" id="lb-close" aria-label="Cerrar visor"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    <button type="button" class="lb-btn lb-prev" id="lb-prev" aria-label="Imagen anterior"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></button>
+    <button type="button" class="lb-btn lb-next" id="lb-next" aria-label="Imagen siguiente"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button>
+    <figure class="lb-fig">
+        <img id="lb-img" src="" alt="">
+        <figcaption class="lb-cap"><strong id="lb-title"></strong><span id="lb-meta"></span><div class="lb-count" id="lb-count"></div></figcaption>
+    </figure>
+</dialog>
+
+<!-- ===== MODAL DETALLE PUBLICACIÓN ===== -->
+<div id="modal-detalle-publicacion" class="modal">
+    <div class="modal-content detalle-publicacion-content">
+        <button class="modal-close" onclick="closeModal('modal-detalle-publicacion')">&times;</button>
+
+        <div id="detalle-header"></div>
+
+        <div class="detalle-body">
+            <h2 id="detalle-titulo" class="hero-title"></h2>
+            <p id="detalle-evento" class="publicacion-evento"></p>
+
+            <div class="detalle-info-box">
+                <h3><i class="fa-solid fa-circle-info"></i> Descripción</h3>
+                <p id="detalle-contenido"></p>
+            </div>
+
+            <div class="detalle-grid">
+                <div class="detalle-item">
+                    <i class="fa-solid fa-truck"></i>
+                    <div>
+                        <strong>Fecha Programada</strong>
+                        <p id="detalle-entrega"></p>
+                    </div>
+                </div>
+                <div class="detalle-item">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <div>
+                        <strong>Lugar</strong>
+                        <p id="detalle-lugar"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="detalle-footer">
+            <p id="detalle-autor"></p>
+            <button class="btn btn-primary btn-full" onclick="closeModal('modal-detalle-publicacion')">Entendido</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== FOOTER ===== -->
+<footer class="main-footer">
+    <div class="footer-content">
+        <div class="footer-brand">
+            <a href="{% url 'index' %}">
+                <img src="{% static 'assets/uploads/Red-Logo.png' %}" alt="Donapp" class="footer-logo">
+            </a>
+            <p>Plataforma de donaciones para la comunidad de Ciudad Bolívar.</p>
+        </div>
+        <div class="footer-info">
+            <p>
+                <i class="fa-solid fa-location-dot"></i>
+                <a href="https://maps.app.goo.gl/vnfgQmNTdWB2v4Yg7">
+                    Transversal 73 H Bis # 75B - 46 Sur, Sierra Morena V Sector, Ciudad Bolívar, Bogotá
+                </a>
+            </p>
+            <p><i class="fa-solid fa-building"></i> Corporación Educativa y Social WALDORF</p>
+            <a href="https://www.ceswaldorf.org/" target="_blank">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> ceswaldorf.org
+            </a>
+        </div>
+    </div>
+    <div class="footer-bottom">
+        <p>&copy; {% now "Y" %} Donapp – Corporación Educativa y Social WALDORF. Todos los derechos reservados.</p>
+    </div>
+</footer>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'assets/js/index.js' %}"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="{% static 'assets/js/landing.js' %}"></script>
+<script>
+    // Partículas animadas para el hero
+    (function() {
+        const container = document.getElementById('particles-container');
+        if (!container) return;
+        for (let i = 0; i < 40; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.cssText = `
+                left: ${Math.random() * 100}%;
+                top: ${Math.random() * 100}%;
+                width: ${4 + Math.random() * 8}px;
+                height: ${4 + Math.random() * 8}px;
+                animation-delay: ${Math.random() * 8}s;
+                animation-duration: ${6 + Math.random() * 10}s;
+                opacity: ${0.1 + Math.random() * 0.4};
+            `;
+            container.appendChild(p);
+        }
+    })();
+</script>
+{% endblock %}

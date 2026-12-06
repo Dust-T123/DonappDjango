@@ -26,10 +26,10 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-    font-family: 'DM Sans', sans-serif;
+    font-family: var(--ds-font);
     background: var(--bg);
     color: var(--text);
-    font-size: 15px;
+    font-size: calc(15rem / 16);
 }
 
 /* ─────────────────────────────────────────────
@@ -45,7 +45,7 @@ body {
 ───────────────────────────────────────────── */
 .sidebar {
     width: var(--sidebar-w);
-    background: #fff;
+    background: var(--white);
     color: #fff;
     padding: 24px 16px;
     position: fixed;
@@ -201,7 +201,7 @@ body {
     font-size: 1.2rem;
     flex-shrink: 0;
 }
-.stat-icon.orange { background: #fff3e0; color: var(--warning); }
+.stat-icon.orange { background: var(--tone-amber-bg); color: var(--warning); }
 .stat-icon.blue   { background: #e8f0fe; color: var(--info); }
 .stat-icon.green  { background: #dcfce7; color: var(--success); }
 
@@ -252,7 +252,7 @@ table {
 th {
     text-align: left;
     padding: 12px 14px;
-    background: #f8fafc;
+    background: var(--ds-raised);
     border-bottom: 2px solid var(--border);
     font-size: 0.78rem;
     font-weight: 700;
@@ -279,7 +279,7 @@ td.td-desc { max-width: 220px; }
 td.td-cat  { max-width: 160px; }
 td.td-obs  { max-width: 180px; font-size: .82rem; color: var(--text-muted); }
 tr:last-child td { border-bottom: none; }
-tbody tr:hover td { background: #fafbfc; }
+tbody tr:hover td { background: var(--ds-raised); }
 
 /* 1. Centrar verticalmente el contenido de todas las celdas de la tabla */
 table td, 
@@ -368,7 +368,7 @@ table th {
 }
 
 /* Roles */
-.badge.cliente       { background: #f5f5f5; color: #073E73; }
+.badge.donante       { background: var(--ds-raised); color: #073E73; }
 .badge.asistente     { background: #DCEAFB; color: #1670C4; } 
 .badge.administrador { background: #073E73; color: #fff; }
 
@@ -420,7 +420,7 @@ table th {
 label {
     font-size: 0.82rem;
     font-weight: 600;
-    color: #374151;
+    color: var(--text);
 }
 
 .form-input {
@@ -534,7 +534,7 @@ textarea.form-input { resize: vertical; }
    DETALLE BOX (modal donaciones/solicitudes)
 ───────────────────────────────────────────── */
 .detalle-box {
-    background: #f8fafc;
+    background: var(--ds-raised);
     border-radius: 8px;
     padding: 14px 16px;
     margin-bottom: 16px;
@@ -620,7 +620,7 @@ hr { border: none; border-top: 1px solid var(--border); }
     display: flex;
     justify-content: center;
     align-items: center;
-    background-color: #f4f4f4;
+    background-color: var(--ds-raised);
     border-radius: 8px;
     margin-bottom: 15px;
     overflow: hidden;
@@ -635,7 +635,7 @@ hr { border: none; border-top: 1px solid var(--border); }
 
 .modal-image-container.no-image {
     flex-direction: column;
-    color: #999;
+    color: var(--text-muted);
     padding: 20px;
 }
 
@@ -646,7 +646,7 @@ hr { border: none; border-top: 1px solid var(--border); }
 /* ─────────────────────────────────────────────
    CLASES DE UTILIDAD ADICIONALES
 ───────────────────────────────────────────── */
-.flash-info { background: #1565c0; }
+.flash-info { background: var(--ds-blue-deep); }
 .stats-grid-sm { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
 .page-subtitle { margin-top: 0px; margin-bottom: 20px; color: var(--text-muted); font-size: 0.88rem; }
 .subtitle-section { margin-top: 32px; font-size: 1.1rem; }
@@ -660,7 +660,6 @@ hr { border: none; border-top: 1px solid var(--border); }
 .modal-sm { max-width: 540px; width: 100%; }
 .modal-xs { max-width: 420px; }
 .badge-staff { display: inline-flex; align-items: center; gap: 4px; font-size: 0.82rem; color: var(--primary-dk); font-weight: 600; }
-.badge.donante { background: #f5f5f5; color: #073E73; }
 @media (max-width: 480px) {
     .main-content { padding: 16px 12px; }
     .page-title   { font-size: 1.2rem; }
@@ -690,7 +689,7 @@ button.nav-link.logout {
 .bitacora-box {
     max-height: 220px;
     overflow-y: auto;
-    background: #f8f9fa;
+    background: var(--ds-raised);
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 10px 14px;
@@ -711,3 +710,52 @@ button.nav-link.logout {
     line-height: 1.4;
     word-wrap: break-word;
 }
+
+
+/* ═════════════════════════════════════════════════════════════
+   PARCHE: textos largos, modales y espaciado
+   ═════════════════════════════════════════════════════════════ */
+
+/* Textos largos: una sola línea con "…" (el texto completo sale en el tooltip y en el modal de
+   detalle). Así una descripción, dirección o correo enorme ya no estira la fila ni la tabla. */
+td.td-desc, td.td-cat, td.td-obs, td.td-trunc {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+td.td-trunc { max-width: 220px; }
+
+/* Dentro de un modal el texto sí se muestra completo, con saltos de línea. */
+.modal td.td-desc, .modal td.td-cat, .modal td.td-obs, .modal td.td-trunc {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+/* Cualquier contenido de un modal respeta su ancho. */
+.modal-content { overflow-wrap: anywhere; word-break: break-word; }
+.detalle-box, .detalle-box p { overflow-wrap: anywhere; word-break: break-word; }
+.texto-largo {
+    max-height: 160px;
+    overflow-y: auto;
+    padding: 8px 10px;
+    margin: 4px 0 12px;
+    background: var(--ds-raised);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-size: .9rem;
+}
+.texto-destacado { font-weight: 600; }
+.form-rechazo { padding: 0 24px 16px; }
+
+/* Perfil: título, subtítulo y formularios de "Cambiar contraseña" estaban pegados. */
+.card > h3 { margin: 0 0 10px; line-height: 1.35; }
+.card .page-subtitle { margin: 0 0 22px; line-height: 1.55; }
+.card form:not(.filter-bar) + form { margin-top: 26px; }
+.card form:not(.filter-bar) > .btn, .card form:not(.filter-bar) > button.btn { margin-top: 10px; }
+.card .hint-text { line-height: 1.5; margin: 18px 0 14px; }
+.card .field-error { margin: 6px 0 4px; }
