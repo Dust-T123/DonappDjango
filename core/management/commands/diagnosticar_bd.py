@@ -4,6 +4,8 @@ Responde a la pregunta "¿Django no ve mis datos porque la inserción está mal 
 Nunca imprime contraseñas, hashes ni datos personales: solo conteos y nombres de tablas.
 """
 
+from pathlib import Path
+
 from django.apps import apps
 from django.core.management.base import BaseCommand
 from django.db import connection
@@ -42,9 +44,9 @@ class Command(BaseCommand):
 
     @staticmethod
     def modelos_del_proyecto():
-        """Modelos de TODAS las apps del proyecto (las que viven bajo BASE_DIR), no solo de una."""
+        raiz = Path(settings.BASE_DIR).resolve()
         for config in apps.get_app_configs():
-            if str(config.path).startswith(str(settings.BASE_DIR)):
+            if Path(config.path).resolve().parent == raiz:
                 yield from config.get_models(include_auto_created=True)
 
     def handle(self, *args, **opciones):
