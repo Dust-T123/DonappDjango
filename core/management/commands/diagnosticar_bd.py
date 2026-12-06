@@ -166,7 +166,8 @@ class Command(BaseCommand):
                          f'-> el próximo INSERT desde Django fallará con "duplicate key"')
         if desfasadas:
             self.info('Solución (imprime el SQL de reparación y lo ejecuta):')
-            self.info('  python manage.py sqlsequencereset core | psql -h HOST -p PUERTO -U USUARIO NOMBRE_BD')
+            etiquetas = ' '.join(sorted({modelo._meta.app_label for modelo in self.modelos_del_proyecto()}))
+            self.info(f'  python manage.py sqlsequencereset {etiquetas} | psql -h HOST -p PUERTO -U USUARIO NOMBRE_BD')
         else:
             self.ok('Todas las secuencias están al día.')
 
