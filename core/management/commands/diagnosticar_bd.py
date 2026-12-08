@@ -4,13 +4,15 @@ Responde a la pregunta "¿Django no ve mis datos porque la inserción está mal 
 Nunca imprime contraseñas, hashes ni datos personales: solo conteos y nombres de tablas.
 """
 
+from pathlib import Path
+
 from django.apps import apps
 from django.core.management.base import BaseCommand
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
-from core.hashes import normalizar_hashes
-from core.models import Usuario
+from django.conf import settings
+from django.contrib.auth import get_user_model
 
 ROLES_VALIDOS = {'administrador', 'asistente', 'donante'}
 
@@ -39,6 +41,13 @@ class Command(BaseCommand):
         with connection.cursor() as cur:
             cur.execute(sql, params)
             return cur.fetchall()
+
+    @staticmethod
+    def modelos_del_proyecto():
+        raiz = Path(settings.BASE_DIR).resolve()
+        for config in apps.get_app_configs():
+            if Path(config.path).resolve().parent == raiz:
+                yield from config.get_models(include_auto_created=True)
 
     def handle(self, *args, **opciones):
         self.hallazgos = []
@@ -95,7 +104,7 @@ class Command(BaseCommand):
         self.titulo('3. Tablas que Django espera y cuántas filas ve')
         existentes = set(connection.introspection.table_names())
         self.tablas_esperadas = []
-        for modelo in apps.get_app_config('core').get_models(include_auto_created=True):
+        for modelo in self.modelos_del_proyecto():
             tabla = modelo._meta.db_table
             self.tablas_esperadas.append(tabla)
             if tabla not in existentes:
@@ -157,7 +166,8 @@ class Command(BaseCommand):
                          f'-> el próximo INSERT desde Django fallará con "duplicate key"')
         if desfasadas:
             self.info('Solución (imprime el SQL de reparación y lo ejecuta):')
-            self.info('  python manage.py sqlsequencereset core | psql -h HOST -p PUERTO -U USUARIO NOMBRE_BD')
+            etiquetas = ' '.join(sorted({modelo._meta.app_label for modelo in self.modelos_del_proyecto()}))
+            self.info(f'  python manage.py sqlsequencereset {etiquetas} | psql -h HOST -p PUERTO -U USUARIO NOMBRE_BD')
         else:
             self.ok('Todas las secuencias están al día.')
 
@@ -186,6 +196,7 @@ class Command(BaseCommand):
         self.titulo('7. Usuarios (lo que el login y los paneles necesitan)')
         if 'core_usuario' not in connection.introspection.table_names():
             return
+        Usuario = get_user_model()
         total = Usuario.objects.count()
         if not total:
             self.aviso('No hay ningún usuario.')
@@ -204,6 +215,7 @@ class Command(BaseCommand):
         otros = sorted(e for e in por_estado if e not in ('activo', 'inactivo'))
         if otros:
             self.mal(f'Estados desconocidos {otros}: solo "activo" puede iniciar sesión.')
+        from cuentas.hashes import normalizar_hashes   # importación diferida: core no depende de cuentas
         crudos = normalizar_hashes(Usuario, dry_run=True)
         if crudos['convertidos']:
             self.mal(f'{crudos["convertidos"]} usuario(s) con contraseña de Laravel ($2y$...) sin convertir: '

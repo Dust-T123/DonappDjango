@@ -1,18 +1,16 @@
+"""Utilidades puras (sin modelos) compartidas por todas las apps."""
+
 from datetime import date
 
-from django.urls import reverse
 
-# Nombre de la ruta del panel de cada rol.
-PANEL_POR_ROL = {
-    'administrador': 'dashboard_administrador',
-    'asistente': 'dashboard_asistente',
-    'donante': 'dashboard_usuario',
-}
+def opciones(*valores):
+    return [(valor, valor) for valor in valores]
 
 
-def ruta_por_rol(usuario):
-    """URL del panel que le corresponde al usuario según su rol."""
-    return reverse(PANEL_POR_ROL.get(usuario.rol, 'dashboard_usuario'))
+def calcular_edad(fecha_nacimiento):
+    hoy = date.today()
+    cumplio = (hoy.month, hoy.day) >= (fecha_nacimiento.month, fecha_nacimiento.day)
+    return hoy.year - fecha_nacimiento.year - (0 if cumplio else 1)
 
 
 def fecha_hace_anios(anios, desde=None):
@@ -23,3 +21,7 @@ def fecha_hace_anios(anios, desde=None):
         return desde.replace(year=desde.year - anios)
     except ValueError:
         return desde.replace(year=desde.year - anios, day=28)
+
+
+# Una donación o solicitud cancelada queda en el historial como constancia: no se reabre.
+ESTADO_CANCELADO = 'cancelada'
