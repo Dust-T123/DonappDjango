@@ -21,6 +21,9 @@ class Donacion(models.Model):
     categoria = models.ForeignKey(
         Categoria, null=True, blank=True, on_delete=models.SET_NULL, related_name='donaciones'
     )
+    fecha_vencimiento = models.DateField(null=True, blank=True)
+    apto = models.BooleanField(default=True, db_default=True)
+    motivo_no_apto = models.CharField(max_length=200, null=True, blank=True)
 
     class Meta:
         db_table = 'core_donacion'
@@ -56,3 +59,17 @@ class DonacionUsuario(models.Model):
     def save(self, *args, **kwargs):
         self.clean()
         super().save(*args, **kwargs)
+
+
+class AsignacionStock(models.Model):
+    """Unidades de un lote (donación aprobada) reservadas para una solicitud aprobada."""
+    ESTADOS = opciones('reservada', 'entregada', 'liberada')
+    solicitud = models.ForeignKey('solicitudes.Solicitud', on_delete=models.CASCADE, related_name='asignaciones')
+    donacion = models.ForeignKey(Donacion, on_delete=models.CASCADE, related_name='asignaciones')
+    cantidad = models.PositiveIntegerField()
+    estado = models.CharField(max_length=10, choices=ESTADOS, default='reservada')
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'core_asignacionstock'
+        verbose_name_plural = 'asignaciones de stock'

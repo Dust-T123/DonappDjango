@@ -15,6 +15,7 @@ from eventos.models import Evento
 @rol_requerido('asistente', 'administrador')
 @require_POST
 def evento_crear(request):
+    from paneles.centro import decisiones
     form = EventoForm(request.POST, request.FILES, nuevo=True)
     if not form.is_valid():
         messages.error(request, primer_error(form))
@@ -31,6 +32,7 @@ def evento_crear(request):
 @rol_requerido('asistente', 'administrador')
 @require_POST
 def evento_editar(request, pk):
+    from paneles.centro import decisiones
     evento = get_object_or_404(Evento, pk=pk)
     form = EventoForm(request.POST, request.FILES, nuevo=False)
     if not form.is_valid():
@@ -50,12 +52,18 @@ def evento_editar(request, pk):
 @rol_requerido('asistente', 'administrador')
 @require_POST
 def evento_estado(request, pk):
+    from paneles.centro import decisiones
     evento = get_object_or_404(Evento, pk=pk)
     form = EstadoEventoForm(request.POST)
     if not form.is_valid():
         messages.error(request, primer_error(form))
         return volver_al_panel(request, 'eventos')
-    evento.estado = form.cleaned_data['estado']
+    nuevo = form.cleaned_data['estado']
+    resultado = decisiones.decidir(request, decisiones.evaluar_evento(evento, nuevo, request.user))
+    if not resultado.ok:
+        (messages.warning if resultado.nivel == 'warning' else messages.error)(request, resultado.mensaje)
+        return volver_al_panel(request, 'eventos')
+    evento.estado = nuevo
     evento.save(update_fields=['estado'])
     messages.success(request, 'Estado del evento actualizado a: '
                               + evento.estado.replace('_', ' ').capitalize())
@@ -65,6 +73,7 @@ def evento_estado(request, pk):
 @rol_requerido('administrador')
 @require_POST
 def evento_eliminar(request, pk):
+    from paneles.centro import decisiones
     get_object_or_404(Evento, pk=pk).delete()
     messages.success(request, 'Evento eliminado.')
     return a_panel(PANEL_ADMIN, 'eventos')

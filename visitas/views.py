@@ -22,6 +22,7 @@ from visitas.models import (
 @rol_requerido('donante')
 @require_POST
 def visita_crear(request):
+    from paneles.centro import avisos, decisiones
     # Solo una visita activa (pendiente o aprobada) a la vez por usuario.
     if VisitaDomiciliaria.objects.filter(usuario=request.user, estado__in=ESTADOS_ACTIVOS_VISITA).exists():
         messages.error(request, 'Ya tienes una visita domiciliaria pendiente o aprobada. '
@@ -32,8 +33,9 @@ def visita_crear(request):
         messages.error(request, primer_error(form))
         return a_panel('dashboard_usuario', 'visitas')
     c = form.cleaned_data
-    VisitaDomiciliaria.objects.create(usuario=request.user, direccion=c['direccion'], motivo=c['motivo'],
+    visita = VisitaDomiciliaria.objects.create(usuario=request.user, direccion=c['direccion'], motivo=c['motivo'],
                                       fecha_preferida=c['fechaPreferida'], estado='pendiente')
+    avisos.nueva_visita(visita)
     messages.success(request, 'Tu solicitud de visita domiciliaria fue enviada. '
                               'Un asistente o administrador la revisará pronto.')
     return a_panel('dashboard_usuario', 'visitas')
@@ -42,6 +44,7 @@ def visita_crear(request):
 @rol_requerido('donante')
 @require_POST
 def visita_cancelar(request, pk):
+    from paneles.centro import avisos, decisiones
     visita = get_object_or_404(VisitaDomiciliaria, pk=pk, usuario=request.user)
     if visita.estado != 'pendiente':
         messages.error(request, 'Solo puedes cancelar visitas que aún están pendientes.')
@@ -55,6 +58,7 @@ def visita_cancelar(request, pk):
 @rol_requerido('donante')
 @require_POST
 def visita_nota_donante(request, pk):
+    from paneles.centro import avisos, decisiones
     visita = get_object_or_404(VisitaDomiciliaria, pk=pk, usuario=request.user)
     form = NotaVisitaForm(request.POST)
     if not form.is_valid():
@@ -68,6 +72,7 @@ def visita_nota_donante(request, pk):
 @rol_requerido('asistente', 'administrador')
 @require_POST
 def visita_estado(request, pk):
+    from paneles.centro import avisos, decisiones
     visita = get_object_or_404(VisitaDomiciliaria.objects.select_related('usuario'), pk=pk)
     form = EstadoVisitaForm(request.POST)
     if not form.is_valid():
@@ -78,22 +83,24 @@ def visita_estado(request, pk):
         messages.error(request, 'Esta visita ya fue finalizada y no se puede modificar su estado.')
         return volver_al_panel(request, 'visitas')
     c = form.cleaned_data
-    with transaction.atomic():
-        visita.estado, visita.gestor, visita.fecha_resolucion = c['estado'], request.user, timezone.now()
-        visita.save(update_fields=['estado', 'gestor', 'fecha_resolucion'])
-        if c['observacion']:
-            VisitaObservacion.objects.create(visita=visita, usuario=request.user, texto=c['observacion'])
-            if visita.usuario.rol == 'donante':
-                visita.usuario.observacion_visita = c['observacion']
-                visita.usuario.save(update_fields=['observacion_visita'])
-    notificar_estado(visita.usuario, 'visita domiciliaria', c['estado'], c['observacion'])
-    messages.success(request, 'Estado de la visita actualizado.')
+    nueva_prioridad = (request.POST.get('prioridad') or '').strip().lower()
+    evaluacion = decisiones.evaluar_visita(visita, c['estado'], request.user, nueva_prioridad, c['observacion'])
+    resultado = decisiones.decidir(request, evaluacion)
+    if not resultado.ok:
+        (messages.warning if resultado.nivel == 'warning' else messages.error)(request, resultado.mensaje)
+        return volver_al_panel(request, 'visitas')
+    decisiones.aplicar_visita(visita, c['estado'], c['observacion'], request.user, nueva_prioridad, resultado)
+    if c['estado'] == 'realizada':
+        messages.success(request, f'Visita realizada: la prioridad de {visita.usuario.nombre} quedó verificada como {nueva_prioridad.upper()}.')
+    else:
+        messages.success(request, 'Estado de la visita actualizado.')
     return volver_al_panel(request, 'visitas')
 
 
 @rol_requerido('asistente', 'administrador')
 @require_POST
 def visita_nota_personal(request, pk):
+    from paneles.centro import avisos, decisiones
     visita = get_object_or_404(VisitaDomiciliaria.objects.select_related('usuario'), pk=pk)
     form = NotaVisitaForm(request.POST)
     if not form.is_valid():

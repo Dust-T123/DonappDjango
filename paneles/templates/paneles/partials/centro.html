@@ -1,0 +1,6 @@
+{# Centro Donapp: se incluye al final de los tres paneles. Los datos los da el servidor; las reglas viven en core/decisiones.py #}
+{% load static %}
+<link rel="stylesheet" href="{% static 'assets/css/centro.css' %}">
+{% url 'centro_resumen' as centro_resumen_url %}
+<script>window.DONAPP_CENTRO = { rol: "{{ request.user.rol }}", base: "{{ centro_resumen_url|slice:':-8' }}" };</script>
+<script src="{% static 'assets/js/centro.js' %}"></script>

@@ -2,6 +2,7 @@
 
 import json
 
+from paneles.centro import stock
 from django.db.models import Case, Count, IntegerField, Prefetch, Q, Sum, Value, When
 from django.utils import timezone
 
@@ -72,7 +73,10 @@ def datos_gestion(request):
         inventario.values('descripcion', 'categoria__nombre')
         .annotate(total_stock=Sum('stock'), num_donaciones=Count('id'))
         .order_by(*{'az': ('descripcion',), 'za': ('-descripcion',)}.get(g.get('inv_sort'), ('-total_stock', 'descripcion'))))
-    total_unidades = sum(i['total_stock'] or 0 for i in inventario)
+    if not g.get('inv_search') and not _entero(g.get('inv_cat')):
+        total_unidades = stock.unidades_aptas()
+    else:
+        total_unidades = sum(i['total_stock'] or 0 for i in inventario)
     for i in inventario:
         i['json'] = json.dumps({'articulo': i['descripcion'], 'categoria': i['categoria__nombre'] or '—',
                                 'cantidad': i['total_stock'] or 0, 'donaciones': i['num_donaciones']}, ensure_ascii=False)
@@ -163,7 +167,7 @@ def datos_gestion(request):
 
     return {
         'donaciones': donaciones, 'solicitudes': solicitudes, 'eventos': eventos, 'visitas': visitas,
-        'inventario': inventario, 'total_unidades_inventario': total_unidades,
+        'inventario': inventario, 'total_unidades_inventario': total_unidades, 'total_unidades_no_aptas': stock.unidades_no_aptas(),
         'reporte_donaciones': reporte_donaciones, 'reporte_solicitudes': reporte_solicitudes,
         'estados_gestion': _etiquetas(ESTADOS_DONACION), 'estados_evento': _etiquetas(ESTADOS_EVENTO),
         'estados_visita': _etiquetas(ESTADOS_VISITA),

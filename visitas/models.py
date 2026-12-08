@@ -3,7 +3,7 @@
 from django.db import models
 
 from core.utils import opciones
-from cuentas.models import Usuario
+from cuentas.models import PRIORIDADES, Usuario
 
 
 ESTADOS_VISITA = opciones('pendiente', 'aprobada', 'rechazada', 'realizada', 'cancelada')
@@ -21,6 +21,8 @@ class VisitaDomiciliaria(models.Model):
     observacion = models.CharField(max_length=300, null=True, blank=True)
     fecha_solicitud = models.DateTimeField(auto_now_add=True)
     fecha_resolucion = models.DateTimeField(null=True, blank=True)
+    prioridad_resultante = models.CharField(max_length=10, choices=PRIORIDADES, null=True, blank=True)
+    automatica = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         db_table = 'core_visitadomiciliaria'

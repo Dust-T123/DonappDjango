@@ -26,10 +26,16 @@ class Solicitud(models.Model):
     gestor = models.ForeignKey(
         Usuario, null=True, blank=True, on_delete=models.SET_NULL, related_name='solicitudes_gestionadas'
     )
+    prioridad_verificada_en = models.DateTimeField(null=True, blank=True)
+    cantidad = models.PositiveIntegerField(default=1, db_default=1)
+    articulo = models.CharField(max_length=200, blank=True, default='', db_default='')
 
     class Meta:
         db_table = 'core_solicitud'
         verbose_name_plural = 'solicitudes'
+        constraints = [
+            models.CheckConstraint(condition=models.Q(cantidad__gte=1), name='chk_solicitud_cantidad_positiva'),
+        ]
 
     def clean(self):
         if self.solicitante and self.solicitante.rol != 'donante':

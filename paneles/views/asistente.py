@@ -14,6 +14,7 @@ from cuentas.decorators import rol_requerido
 from cuentas.models import CorreccionDatos, Usuario
 from cuentas.views.usuarios import _donante_o_404
 from donaciones.models import Donacion, DonacionUsuario
+from paneles.centro import prioridad
 from paneles.views.datos import _iso, _rank_prioridad, datos_gestion, ORDEN_PRIORIDAD
 from solicitudes.models import Solicitud
 
@@ -44,6 +45,7 @@ def dashboard_asistente(request):
     ) if g.get('cli_sort') != 'prioridad' else donantes.annotate(_r=_rank_prioridad('prioridad')).order_by('_r', '-id')
     donantes = list(donantes)
     for c in donantes:
+        c.estado_prioridad = prioridad.estado_prioridad(c)['texto']
         c.json = json.dumps({
             'idUsuario': c.id, 'nombre': c.nombre, 'apellido': c.apellido, 'tipoDocumento': c.tipo_documento,
             'numDocumento': c.num_documento, 'fechaNacimiento': _iso(c.fecha_nacimiento), 'email': c.email,

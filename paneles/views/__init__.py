@@ -10,3 +10,5 @@ from .asistente import (  # noqa: F401
 from .administrador import (  # noqa: F401
     dashboard_administrador,
 )
+
+from . import centro  # noqa: F401

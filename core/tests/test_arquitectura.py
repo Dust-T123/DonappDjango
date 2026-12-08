@@ -78,6 +78,9 @@ class ArquitecturaTests(SimpleTestCase):
         """La app ya no se llama `core`, pero las tablas sí: así no se tocan los datos existentes ni el seed."""
         esperadas = {
             'cuentas.Usuario': 'core_usuario', 'cuentas.CorreccionDatos': 'core_correcciondatos',
+            'cuentas.Notificacion': 'core_notificacion',
+            'cuentas.Bitacora': 'core_bitacora',
+            'donaciones.AsignacionStock': 'core_asignacionstock',
             'categorias.Categoria': 'core_categoria', 'donaciones.Donacion': 'core_donacion',
             'donaciones.DonacionUsuario': 'core_donacionusuario', 'solicitudes.Solicitud': 'core_solicitud',
             'eventos.Evento': 'core_evento', 'visitas.VisitaDomiciliaria': 'core_visitadomiciliaria',

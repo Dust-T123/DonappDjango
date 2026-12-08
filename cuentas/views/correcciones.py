@@ -26,6 +26,7 @@ FIRMAS_SOPORTE = ((b'%PDF-', 'application/pdf', 'pdf'), (b'\x89PNG\r\n\x1a\n', '
 
 
 def _validar_valor_correccion(campo, valor, usuario):
+    from paneles.centro import avisos, decisiones
     """Devuelve (valor_normalizado, None) o (None, mensaje_de_error).
 
     El formato lo valida `validar_valor_correccion` (el mismo que se aplica al crear la
@@ -46,6 +47,7 @@ def _validar_valor_correccion(campo, valor, usuario):
 
 
 def _purgar_soporte(correccion):
+    from paneles.centro import avisos, decisiones
     """Borra el documento de identidad al resolver la solicitud (retención limitada)."""
     if correccion.soporte_ruta:
         try:
@@ -59,6 +61,7 @@ def _purgar_soporte(correccion):
 @rol_requerido('administrador')
 @require_POST
 def correccion_aprobar(request, pk):
+    from paneles.centro import avisos, decisiones
     """Aplica el cambio real al usuario. Nunca la aprueba quien la solicitó."""
     with transaction.atomic():
         correccion = get_object_or_404(CorreccionDatos.objects.select_for_update(), pk=pk)
@@ -80,8 +83,13 @@ def correccion_aprobar(request, pk):
         correccion.estado, correccion.aprobador = 'aprobada', request.user
         correccion.fecha_resolucion = timezone.now()
         correccion.save(update_fields=['estado', 'aprobador', 'fecha_resolucion'])
+    resultado = decisiones.decidir(request, decisiones.evaluar_correccion(correccion, request.user))
+    if not resultado.ok:
+        (messages.warning if resultado.nivel == 'warning' else messages.error)(request, resultado.mensaje)
+        return a_panel(PANEL_ADMIN, 'usuarios')
     _purgar_soporte(correccion)
-    notificar_correccion(afectado, correccion.campo, 'aprobada', valor_nuevo=str(valor))
+    avisos.notificar(afectado, 'Corrección de datos aprobada', f'Se corrigió tu {correccion.campo}.', 'exito', 'perfil')
+    decisiones.anotar(afectado, request.user, 'decision', f'Corrección de {correccion.campo} aprobada por {request.user.nombre}.')
     messages.success(request, 'Corrección aprobada y aplicada al usuario.')
     return a_panel(PANEL_ADMIN, 'usuarios')
 
@@ -89,6 +97,7 @@ def correccion_aprobar(request, pk):
 @rol_requerido('administrador')
 @require_POST
 def correccion_rechazar(request, pk):
+    from paneles.centro import avisos, decisiones
     form = RechazoCorreccionForm(request.POST)
     if not form.is_valid():
         messages.error(request, primer_error(form))
@@ -111,6 +120,7 @@ def correccion_rechazar(request, pk):
 @rol_requerido('administrador')
 @require_GET
 def correccion_soporte(request, pk):
+    from paneles.centro import avisos, decisiones
     """Muestra el documento solo a un administrador distinto de quien pidió la corrección,
     y deja registro de quién lo consultó y cuándo (responsabilidad demostrada, Ley 1581)."""
     correccion = get_object_or_404(CorreccionDatos, pk=pk)

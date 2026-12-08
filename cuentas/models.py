@@ -56,6 +56,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     telefono = models.CharField(max_length=15)
     necesidad = models.CharField(max_length=255, null=True, blank=True)
     prioridad = models.CharField(max_length=10, choices=PRIORIDADES, null=True, blank=True)
+    prioridad_verificada_en = models.DateTimeField(null=True, blank=True)
     observacion_visita = models.CharField(max_length=500, null=True, blank=True)
     estado = models.CharField(max_length=10, choices=ESTADOS_USUARIO, default='activo')
     rol = models.CharField(max_length=15, choices=ROLES, default='donante')
@@ -137,3 +138,38 @@ class CorreccionDatos(models.Model):
     class Meta:
         db_table = 'core_correcciondatos'
         verbose_name_plural = 'correcciones de datos'
+
+
+NIVELES_NOTIFICACION = opciones('info', 'exito', 'aviso', 'alerta')
+
+
+class Notificacion(models.Model):
+    """Aviso dentro del sistema (no depende del correo)."""
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='notificaciones')
+    nivel = models.CharField(max_length=10, choices=NIVELES_NOTIFICACION, default='info')
+    titulo = models.CharField(max_length=120)
+    mensaje = models.CharField(max_length=400)
+    enlace = models.CharField(max_length=40, blank=True, default='')
+    clave = models.CharField(max_length=80, blank=True, default='', db_index=True)
+    leida = models.BooleanField(default=False)
+    creada = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'core_notificacion'
+        ordering = ['-id']
+        indexes = [models.Index(fields=['usuario', 'leida'])]
+        verbose_name_plural = 'notificaciones'
+
+
+class Bitacora(models.Model):
+    """Constancia de las decisiones tomadas sobre un donante (aprobaciones, excepciones, prioridad)."""
+    donante = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='bitacora')
+    autor = models.ForeignKey(Usuario, null=True, blank=True, on_delete=models.SET_NULL, related_name='bitacora_escrita')
+    tipo = models.CharField(max_length=20)
+    texto = models.CharField(max_length=500)
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'core_bitacora'
+        ordering = ['-id']
+        verbose_name_plural = 'bitácora'
