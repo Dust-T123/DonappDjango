@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from core.vistas import url_imagen
 from cuentas.models import Usuario
-from donaciones.models import Donacion, DonacionUsuario, ESTADOS_DONACION
+from donaciones.models import Donacion, DonacionUsuario, ESTADOS_DONACION, MovimientoStock
 from eventos.models import ESTADOS_EVENTO, Evento
 from solicitudes.models import Solicitud
 from visitas.models import ESTADOS_VISITA, VisitaDomiciliaria, VisitaObservacion
@@ -198,32 +198,36 @@ def _con_primer_donante(d):
 
 
 def reportes_extra(actor):
-    """Reportes tabulares adicionales: {clave: {titulo, columnas, filtro (índice de columna), filas}}."""
+    """Reportes tabulares: {clave: {titulo, columnas, filtros (columnas filtrables), fecha (columna dd/mm/aaaa), filas}}."""
     usuarios = Usuario.objects.all() if actor.rol == 'administrador' else Usuario.objects.filter(rol='donante')
 
     def dia(f):
         return f.strftime('%d/%m/%Y') if f else '—'
 
-    def reporte(titulo, columnas, filtro, filas):
-        return {'titulo': titulo, 'columnas': columnas, 'filtro': filtro, 'filas': filas}
+    def reporte(titulo, columnas, filtros, filas, fecha=None):
+        return {'titulo': titulo, 'columnas': columnas, 'filtros': filtros, 'fecha': fecha, 'filas': filas}
 
     return {
-        'usuarios': reporte('Usuarios', ['Nombre', 'Documento', 'Correo', 'Teléfono', 'Rol', 'Prioridad', 'Estado'], 4, [
+        'usuarios': reporte('Usuarios', ['Nombre', 'Documento', 'Correo', 'Teléfono', 'Rol', 'Prioridad', 'Estado'], [4, 5, 6], [
             [f'{u.nombre} {u.apellido}'.strip(), f'{u.tipo_documento} {u.num_documento}', u.email, u.telefono,
              u.rol, (u.prioridad or 'sin asignar') if u.rol == 'donante' else 'no aplica', u.estado]
             for u in usuarios.order_by('nombre', 'id')]),
-        'inventario': reporte('Inventario', ['Artículo', 'Categoría', 'Detalle', 'Unidades', 'Vence', 'Condición'], 5, [
+        'inventario': reporte('Inventario', ['Artículo', 'Categoría', 'Detalle', 'Unidades', 'Vence', 'Condición'], [1, 5], [
             [l.descripcion, l.categoria.nombre if l.categoria else '—', l.ficha or '—', l.stock, dia(l.fecha_vencimiento),
              'No apto' if stock.razon_no_apto(l) else 'Apto']
-            for l in stock.lotes_aprobados().order_by('categoria__nombre', 'descripcion')]),
-        'visitas': reporte('Visitas domiciliarias', ['Persona', 'Dirección', 'Motivo', 'Solicitada', 'Estado', 'Prioridad'], 4, [
+            for l in stock.lotes_aprobados().order_by('categoria__nombre', 'descripcion')], fecha=4),
+        'visitas': reporte('Visitas domiciliarias', ['Persona', 'Dirección', 'Motivo', 'Solicitada', 'Estado', 'Prioridad'], [4, 5], [
             [v.usuario.nombre, v.direccion, v.motivo, dia(timezone.localtime(v.fecha_solicitud)), v.estado,
              v.prioridad_resultante or '—']
-            for v in VisitaDomiciliaria.objects.select_related('usuario').order_by('-id')]),
-        'eventos': reporte('Eventos', ['Evento', 'Inicio', 'Fin', 'Lugar', 'Estado'], 4, [
+            for v in VisitaDomiciliaria.objects.select_related('usuario').order_by('-id')], fecha=3),
+        'eventos': reporte('Eventos', ['Evento', 'Inicio', 'Fin', 'Lugar', 'Estado'], [4], [
             [e.nombre, dia(e.fecha_inicio), dia(e.fecha_fin), e.lugar or '—', e.estado.replace('_', ' ')]
-            for e in Evento.objects.order_by('-fecha_inicio', '-id')]),
-        'demanda': reporte('Demanda sin cubrir', ['Solicitante', 'Categoría', 'Pedido', 'Detalle', 'Cantidad', 'Stock apto', 'Situación'], 6, [
+            for e in Evento.objects.order_by('-fecha_inicio', '-id')], fecha=1),
+        'movimientos': reporte('Movimientos de stock', ['Fecha', 'Quién', 'Acción', 'Artículo', 'Unidades', 'Motivo'], [1, 2], [
+            [dia(timezone.localtime(m.fecha)), m.autor.nombre if m.autor else '—', m.accion.capitalize(), m.articulo,
+             f'{m.unidades_antes} → {m.unidades_despues}', m.motivo]
+            for m in MovimientoStock.objects.select_related('autor')[:2000]], fecha=0),
+        'demanda': reporte('Demanda sin cubrir', ['Solicitante', 'Categoría', 'Pedido', 'Detalle', 'Cantidad', 'Stock apto', 'Situación'], [1, 6], [
             [s.solicitante.nombre if s.solicitante else '—', s.categoria.nombre if s.categoria else '—',
              s.articulo or s.descripcion, s.ficha or '—', s.cantidad, disponible,
              'Lista para aprobar' if disponible >= s.cantidad else 'Falta stock']

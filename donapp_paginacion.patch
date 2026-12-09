@@ -1,0 +1,457 @@
+diff --git a/paneles/centro/carga.py b/paneles/centro/carga.py
+index f50843f..91839bc 100644
+--- a/paneles/centro/carga.py
++++ b/paneles/centro/carga.py
+@@ -11,6 +11,7 @@ import csv
+ import io
+ import re
+ import secrets
++import threading
+ import string
+ from datetime import date, datetime
+ 
+@@ -215,11 +216,21 @@ def _si(valor):
+     return stock.normalizar(valor) in ('si', 's', '1', 'true', 'x', 'yes', 'y')
+ 
+ 
++_CACHE = threading.local()
++
++
++def _categorias():
++    """Categorías de la carga en curso: se leen una vez, no por fila (se renueva al crear categorías)."""
++    if getattr(_CACHE, 'lista', None) is None:
++        _CACHE.lista = list(Categoria.objects.all())
++    return _CACHE.lista
++
++
+ def _categoria(nombre):
+     n = stock.normalizar(nombre)
+     if not n:
+         raise ValueError('Falta la categoría.')
+-    for c in Categoria.objects.all():
++    for c in _categorias():
+         if stock.normalizar(c.nombre) == n:
+             return c
+     raise ValueError(f'La categoría «{nombre}» no existe: inclúyela en la hoja «categorias» o créala antes.')
+@@ -266,6 +277,7 @@ def _fila_categoria(f, actor, ctx):
+         raise ValueError(_primer_error(form))
+     Categoria.objects.create(nombre=form.cleaned_data['nombre_categoria'], creado_por=actor,
+                              requiere_vencimiento=_si(f.get('requiere_vencimiento')))
++    _CACHE.lista = None
+     return 'Categoría creada.'
+ 
+ 
+@@ -289,7 +301,7 @@ def _fila_usuario(f, actor, ctx):
+     c = form.cleaned_data
+     es_donante = rol == 'donante'
+     Usuario.objects.create_user(
+-        email=c['email'], password=clave, rol=rol, estado=c.get('estado') or 'activo', nombre=c['nombre'],
++        email=c['email'], password=None if ctx.get('simular') else clave, rol=rol, estado=c.get('estado') or 'activo', nombre=c['nombre'],
+         apellido=c['apellido'], tipo_documento=c['tipoDocumento'], num_documento=c['numDocumento'],
+         fecha_nacimiento=c['fechaNacimiento'], direccion=c['direccion'], telefono=c['telefono'],
+         necesidad=(c['necesidad'] or None) if es_donante else None,
+@@ -347,9 +359,12 @@ PROCESADORES = {'categorias': _fila_categoria, 'usuarios': _fila_usuario, 'stock
+                 'donaciones': _fila_donacion, 'solicitudes': _fila_solicitud}
+ 
+ 
+-def importar(hojas, actor, simular=True):
++def importar(hojas, actor, simular=True, progreso=None):
+     """Procesa las hojas en orden de dependencia. Devuelve el informe completo."""
+-    ctx = {'credenciales': [], 'solicitudes': []}
++    ctx = {'credenciales': [], 'solicitudes': [], 'simular': simular}
++    _CACHE.lista = None
++    total = sum(len(v) for k, v in hojas.items() if not k.startswith('?'))
++    hecho = 0
+     informe = {'simulado': simular, 'hojas': [], 'credenciales': [], 'avisos': []}
+     desconocidas = [k[1:] for k in hojas if k.startswith('?')]
+     for d in desconocidas:
+@@ -373,6 +388,9 @@ def importar(hojas, actor, simular=True):
+                 except Exception as e:
+                     hoja['errores'] += 1
+                     mensaje, ok = f'Error inesperado: {e.__class__.__name__}', False
++                hecho += 1
++                if progreso and (hecho % 10 == 0 or hecho == total):
++                    progreso(hecho, total)
+                 if len(hoja['detalle']) < 300:
+                     hoja['detalle'].append({'fila': f['_fila'], 'ok': ok, 'mensaje': mensaje})
+             informe['hojas'].append(hoja)
+diff --git a/paneles/centro/trabajos.py b/paneles/centro/trabajos.py
+new file mode 100644
+index 0000000..4c2a1c6
+--- /dev/null
++++ b/paneles/centro/trabajos.py
+@@ -0,0 +1,61 @@
++"""Cargas masivas en segundo plano con progreso.
++
++Un hilo procesa el archivo mientras el navegador consulta el avance. El estado vive en memoria del
++proceso (suficiente para un servidor; con varios procesos habría que usar Redis/Celery).
++Solo se permite una carga a la vez y solo quien la inició puede ver su resultado.
++"""
++
++import threading
++import uuid
++
++from django.db import close_old_connections
++
++from . import carga
++
++_LOCK = threading.Lock()
++_TRABAJOS = {}
++MAX_GUARDADOS = 20
++SINCRONO = False  # las pruebas lo activan para no depender de otro hilo y otra conexión
++
++
++def iniciar(hojas, actor, simular):
++    total = sum(len(v) for k, v in hojas.items() if not k.startswith('?'))
++    tid = uuid.uuid4().hex
++    estado = {'estado': 'procesando', 'hecho': 0, 'total': total, 'usuario': actor.pk}
++    with _LOCK:
++        while len(_TRABAJOS) >= MAX_GUARDADOS:
++            _TRABAJOS.pop(next(iter(_TRABAJOS)))
++        _TRABAJOS[tid] = estado
++
++    def avanzar(hecho, _total):
++        estado['hecho'] = hecho
++
++    def correr():
++        try:
++            estado['informe'] = carga.importar(hojas, actor, simular, avanzar)
++            estado['hecho'] = total
++            estado['estado'] = 'terminado'
++        except carga.ErrorDeCarga as e:
++            estado.update(estado='error', error=str(e))
++        except Exception as e:  # nunca dejar el trabajo colgado
++            estado.update(estado='error', error=f'Error inesperado: {e.__class__.__name__}')
++        finally:
++            if not SINCRONO:
++                close_old_connections()
++
++    if SINCRONO:
++        correr()
++    else:
++        threading.Thread(target=correr, daemon=True).start()
++    return tid
++
++
++def estado(tid, usuario):
++    t = _TRABAJOS.get(tid)
++    if not t or t['usuario'] != usuario.pk:
++        return None
++    salida = {k: v for k, v in t.items() if k != 'usuario'}
++    if t['estado'] != 'procesando':
++        with _LOCK:
++            _TRABAJOS.pop(tid, None)  # las contraseñas temporales se entregan una sola vez
++    return salida
+diff --git a/paneles/paginacion.py b/paneles/paginacion.py
+new file mode 100644
+index 0000000..1b76600
+--- /dev/null
++++ b/paneles/paginacion.py
+@@ -0,0 +1,10 @@
++"""Paginación en el servidor: cada tabla trae solo su página (25 filas) y no todo el historial."""
++
++from django.core.paginator import Paginator
++
++POR_PAGINA = 25
++
++
++def paginar(request, consulta, clave, por=POR_PAGINA):
++    """Devuelve la página pedida en ?<clave>=N (tolera valores inválidos o fuera de rango)."""
++    return Paginator(consulta, por).get_page(request.GET.get(clave))
+diff --git a/paneles/static/assets/js/centro.js b/paneles/static/assets/js/centro.js
+index 2c88f70..c7eb7bd 100644
+--- a/paneles/static/assets/js/centro.js
++++ b/paneles/static/assets/js/centro.js
+@@ -401,10 +401,24 @@
+                 if (!simular && !confirm('Se guardarán los datos válidos del archivo. ¿Ya lo simulaste y revisaste los errores?')) return;
+                 var fd = new FormData(f); fd.append('simular', simular ? '1' : '0');
+                 $('#centro-carga-res').innerHTML = '<div class="centro-vacio">Procesando el archivo…</div>';
+-                post('carga/', fd).then(function (r) { mostrarCarga(r); if (!simular) cargarResumen(); }).catch(function (e) { $('#centro-carga-res').innerHTML = error(e); });
++                post('carga/', fd).then(function (r) { seguirCarga(r.trabajo, simular); }).catch(function (e) { $('#centro-carga-res').innerHTML = error(e); });
+             };
+         });
+     }
++    function seguirCarga(id, simular) {
++        var caja = $('#centro-carga-res');
++        (function ciclo() {
++            api('carga/estado/' + id + '/').then(function (t) {
++                if (t.estado === 'error') { caja.innerHTML = error(t.error); return; }
++                if (t.estado === 'terminado') { mostrarCarga(t.informe); if (!simular) cargarResumen(); return; }
++                var pct = t.total ? Math.round(100 * t.hecho / t.total) : 0;
++                caja.innerHTML = '<div class="centro-vacio">Procesando en segundo plano… ' + t.hecho + ' de ' + t.total + ' filas (' + pct + '%)' +
++                    '<div style="background:#e5e7eb;border-radius:8px;height:10px;margin-top:8px"><div style="background:#2563eb;height:10px;border-radius:8px;width:' + pct + '%"></div></div>' +
++                    '<small>Puedes esperar aquí; no cierres esta ventana hasta que termine.</small></div>';
++                setTimeout(ciclo, 1000);
++            }).catch(function (e) { caja.innerHTML = error(e); });
++        })();
++    }
+     function mostrarCarga(r) {
+         estado.credenciales = r.credenciales || [];
+         $('#centro-carga-res').innerHTML = '<div class="centro-card centro-' + (r.total_errores ? 'aviso' : 'ok') + '">' + icono(r.total_errores ? 'aviso' : 'ok') + '<div><h4>' +
+diff --git a/paneles/templates/paneles/dashboard_administrador.html b/paneles/templates/paneles/dashboard_administrador.html
+index 19c08d6..416eae3 100644
+--- a/paneles/templates/paneles/dashboard_administrador.html
++++ b/paneles/templates/paneles/dashboard_administrador.html
+@@ -199,6 +199,7 @@
+                         {% endfor %}
+                     </tbody>
+                 </table></div>
++{% include 'paneles/partials/paginador.html' with pagina=pagina_usuarios clave='pag_usr' ancla='usuarios' %}
+             </div>
+         </div>
+ 
+diff --git a/paneles/templates/paneles/dashboard_asistente.html b/paneles/templates/paneles/dashboard_asistente.html
+index 963e86d..3ca1e24 100644
+--- a/paneles/templates/paneles/dashboard_asistente.html
++++ b/paneles/templates/paneles/dashboard_asistente.html
+@@ -173,6 +173,7 @@
+                         {% endfor %}
+                     </tbody>
+                 </table></div>
++{% include 'paneles/partials/paginador.html' with pagina=pagina_donantes clave='pag_cli' ancla='donantes' %}
+             </div>
+         </div>
+ 
+diff --git a/paneles/templates/paneles/partials/paginador.html b/paneles/templates/paneles/partials/paginador.html
+new file mode 100644
+index 0000000..77bc172
+--- /dev/null
++++ b/paneles/templates/paneles/partials/paginador.html
+@@ -0,0 +1,8 @@
++{% if pagina.paginator.num_pages > 1 %}
++<nav class="paginador" aria-label="Paginación" style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:10px 0">
++    <small class="text-muted">{{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }}</small>
++    {% if pagina.has_previous %}<a class="btn btn-sm btn-secondary" href="?{% for k, v in request.GET.items %}{% if k != clave %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}{{ clave }}={{ pagina.previous_page_number }}#{{ ancla }}">&laquo; Anterior</a>{% endif %}
++    <span class="btn btn-sm btn-primary" aria-current="page">{{ pagina.number }} / {{ pagina.paginator.num_pages }}</span>
++    {% if pagina.has_next %}<a class="btn btn-sm btn-secondary" href="?{% for k, v in request.GET.items %}{% if k != clave %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}{{ clave }}={{ pagina.next_page_number }}#{{ ancla }}">Siguiente &raquo;</a>{% endif %}
++</nav>
++{% endif %}
+diff --git a/paneles/templates/paneles/partials/pane_donapp.html b/paneles/templates/paneles/partials/pane_donapp.html
+index e3d0f7c..bfdda08 100644
+--- a/paneles/templates/paneles/partials/pane_donapp.html
++++ b/paneles/templates/paneles/partials/pane_donapp.html
+@@ -48,7 +48,8 @@
+                         <tr><td colspan="9" class="empty-row">No se encontraron donaciones.</td></tr>
+                         {% endfor %}
+                     </tbody>
+-                </table></div></div>
++                </table></div>
++{% include 'paneles/partials/paginador.html' with pagina=pagina_donaciones clave='pag_don' ancla='donapp' %}</div>
+             </div>
+ 
+             <div id="sol-panel" class="inner-panel" {% if not ver_sol %}style="display:none"{% endif %}>
+@@ -96,7 +97,8 @@
+                         <tr><td colspan="9" class="empty-row">No se encontraron solicitudes.</td></tr>
+                         {% endfor %}
+                     </tbody>
+-                </table></div></div>
++                </table></div>
++{% include 'paneles/partials/paginador.html' with pagina=pagina_solicitudes clave='pag_sol' ancla='donapp' %}</div>
+             </div>
+         </div>
+ 
+diff --git a/paneles/tests/test_centro.py b/paneles/tests/test_centro.py
+index 176cac5..f9894ce 100644
+--- a/paneles/tests/test_centro.py
++++ b/paneles/tests/test_centro.py
+@@ -743,12 +743,28 @@ def pdf_con_tabla(filas):
+     return SimpleUploadedFile('datos.pdf', bytes(salida), content_type='application/pdf')
+ 
+ 
++class _Resp:
++    def __init__(self, status_code, datos):
++        self.status_code, self._d = status_code, datos
++
++    def json(self):
++        return self._d
++
++
+ class CargaTests(Base):
+     def setUp(self):
+         self.entrar(self.asis)
+ 
+     def cargar(self, archivo, simular=False, **extra):
+-        return self.client.post(reverse('centro_carga'), {'archivo': archivo, 'simular': '1' if simular else '0', **extra})
++        from unittest import mock
++        with mock.patch('paneles.centro.trabajos.SINCRONO', True):
++            r = self.client.post(reverse('centro_carga'), {'archivo': archivo, 'simular': '1' if simular else '0', **extra})
++            if r.status_code != 200:
++                return r
++            t = self.client.get(reverse('centro_carga_estado', args=[r.json()['trabajo']])).json()
++        if t['estado'] == 'error':
++            return _Resp(400, {'error': t['error']})
++        return _Resp(200, t['informe'])
+ 
+     def test_csv_de_categorias_y_stock_inicial_con_vencimiento(self):
+         r = self.cargar(csv_file('nombre,requiere_vencimiento\nJuguetes,no\nLácteos y bebidas,si\nCon 123,no\n'), tipo='categorias').json()
+diff --git a/paneles/urls.py b/paneles/urls.py
+index 2df837d..ac1e277 100644
+--- a/paneles/urls.py
++++ b/paneles/urls.py
+@@ -23,6 +23,7 @@ urlpatterns = [
+     path('centro/automatizar/', views.centro.automatizar_ahora, name='centro_automatizar'),
+     path('centro/analisis/', views.centro.analizar, name='centro_analisis'),
+     path('centro/carga/', views.centro.cargar, name='centro_carga'),
++    path('centro/carga/estado/<str:trabajo>/', views.centro.carga_estado, name='centro_carga_estado'),
+     path('centro/plantilla/', views.centro.plantilla, name='centro_plantilla'),
+     path('centro/exportar/<str:tipo>/', views.centro.exportar, name='centro_exportar'),
+ ]
+diff --git a/paneles/views/administrador.py b/paneles/views/administrador.py
+index ddece6c..25f9504 100644
+--- a/paneles/views/administrador.py
++++ b/paneles/views/administrador.py
+@@ -10,6 +10,7 @@ from categorias.models import Categoria
+ from core.utils import fecha_hace_anios
+ from cuentas.decorators import rol_requerido
+ from cuentas.models import CorreccionDatos, Usuario
++from paneles.paginacion import paginar
+ from paneles.views.datos import _iso, _rank_prioridad, datos_gestion, ORDEN_PRIORIDAD
+ 
+ 
+@@ -39,7 +40,8 @@ def dashboard_administrador(request):
+         usuarios = usuarios.annotate(_r=_rank_prioridad('prioridad')).order_by('_r', '-id')
+     else:
+         usuarios = usuarios.order_by(*{'az': ('nombre', 'id'), 'za': ('-nombre', 'id')}.get(g.get('sort'), ('-id',)))
+-    usuarios = list(usuarios)
++    pagina_usuarios = paginar(request, usuarios, 'pag_usr')
++    usuarios = list(pagina_usuarios)
+     for u in usuarios:
+         u.json = json.dumps({
+             'idUsuario': u.id, 'nombre': u.nombre, 'apellido': u.apellido, 'tipoDocumento': u.tipo_documento,
+@@ -60,7 +62,7 @@ def dashboard_administrador(request):
+ 
+     contexto = datos_gestion(request)
+     contexto |= {
+-        'yo': yo, 'usuarios': usuarios, 'categorias': categorias,
++        'yo': yo, 'usuarios': usuarios, 'pagina_usuarios': pagina_usuarios, 'categorias': categorias,
+         'todas_categorias': list(Categoria.objects.order_by('nombre')),
+         'correcciones': CorreccionDatos.objects.filter(estado='pendiente')
+                         .select_related('usuario', 'solicitante').order_by('-id'),
+diff --git a/paneles/views/asistente.py b/paneles/views/asistente.py
+index 49b3fe6..b55eaa5 100644
+--- a/paneles/views/asistente.py
++++ b/paneles/views/asistente.py
+@@ -15,6 +15,7 @@ from cuentas.models import CorreccionDatos, Usuario
+ from cuentas.views.usuarios import _donante_o_404
+ from donaciones.models import Donacion, DonacionUsuario
+ from paneles.centro import prioridad
++from paneles.paginacion import paginar
+ from paneles.views.datos import _iso, _rank_prioridad, datos_gestion, ORDEN_PRIORIDAD
+ from solicitudes.models import Solicitud
+ 
+@@ -43,7 +44,8 @@ def dashboard_asistente(request):
+     donantes = donantes.order_by(
+         {'az': 'nombre', 'za': '-nombre'}.get(g.get('cli_sort'), '-id')
+     ) if g.get('cli_sort') != 'prioridad' else donantes.annotate(_r=_rank_prioridad('prioridad')).order_by('_r', '-id')
+-    donantes = list(donantes)
++    pagina_donantes = paginar(request, donantes, 'pag_cli')
++    donantes = list(pagina_donantes)
+     for c in donantes:
+         c.estado_prioridad = prioridad.estado_prioridad(c)['texto']
+         c.json = json.dumps({
+@@ -65,7 +67,7 @@ def dashboard_asistente(request):
+ 
+     contexto = datos_gestion(request)
+     contexto |= {
+-        'yo': yo, 'donantes': donantes, 'categorias': categorias_filtradas, 'todas_categorias': todas_categorias,
++        'yo': yo, 'donantes': donantes, 'pagina_donantes': pagina_donantes, 'categorias': categorias_filtradas, 'todas_categorias': todas_categorias,
+         'total_donantes': Usuario.objects.filter(rol='donante').count(),
+         'mis_correcciones': CorreccionDatos.objects.filter(solicitante=yo).select_related('usuario').order_by('-id'),
+         'categorias_existentes': [{'id': c.id, 'nombre': c.nombre.strip().lower()} for c in todas_categorias],
+diff --git a/paneles/views/centro.py b/paneles/views/centro.py
+index cb638e0..16b776b 100644
+--- a/paneles/views/centro.py
++++ b/paneles/views/centro.py
+@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404
+ from django.utils.timesince import timesince
+ from django.views.decorators.http import require_GET, require_POST
+ 
++from paneles.centro import trabajos
+ from paneles.centro import analisis, automatizacion, carga, decisiones, guia, prioridad, stock
+ from cuentas.decorators import rol_requerido
+ from categorias.models import Categoria
+@@ -269,10 +270,18 @@ def cargar(request):
+     simular = request.POST.get('simular', '1') != '0'
+     try:
+         hojas = carga.leer_archivo(archivo, request.POST.get('tipo', ''))
+-        informe = carga.importar(hojas, request.user, simular)
+     except carga.ErrorDeCarga as e:
+         return JsonResponse({'error': str(e)}, status=400)
+-    return JsonResponse(informe)
++    return JsonResponse({'trabajo': trabajos.iniciar(hojas, request.user, simular)})
++
++
++@STAFF
++@require_GET
++def carga_estado(request, trabajo):
++    t = trabajos.estado(trabajo, request.user)
++    if t is None:
++        return JsonResponse({'error': 'La carga no existe o ya fue entregada.'}, status=404)
++    return JsonResponse(t)
+ 
+ 
+ @STAFF
+diff --git a/paneles/views/datos.py b/paneles/views/datos.py
+index 5efb52a..c45e726 100644
+--- a/paneles/views/datos.py
++++ b/paneles/views/datos.py
+@@ -8,6 +8,7 @@ from django.db.models import Case, Count, IntegerField, Prefetch, Q, Sum, Value,
+ from django.utils import timezone
+ 
+ from core.vistas import url_imagen
++from paneles.paginacion import paginar
+ from cuentas.models import Usuario
+ from donaciones.models import Donacion, DonacionUsuario, ESTADOS_DONACION, MovimientoStock
+ from eventos.models import ESTADOS_EVENTO, Evento
+@@ -15,6 +16,7 @@ from solicitudes.models import Solicitud
+ from visitas.models import ESTADOS_VISITA, VisitaDomiciliaria, VisitaObservacion
+ 
+ 
++LIMITE_REPORTE = 2000  # filas más recientes que viajan al navegador para los reportes PDF
+ ORDEN_PRIORIDAD = {'urgente': 0, 'alta': 1, 'media': 2, 'baja': 3}
+ 
+ 
+@@ -52,8 +54,9 @@ def datos_gestion(request):
+         donaciones = donaciones.filter(estado=g['don_estado'])
+     if _entero(g.get('don_cat')):
+         donaciones = donaciones.filter(categoria_id=_entero(g['don_cat']))
+-    donaciones = list(donaciones.distinct().order_by(
+-        {'az': 'descripcion', 'za': '-descripcion'}.get(g.get('don_sort'), '-id')))
++    pagina_donaciones = paginar(request, donaciones.distinct().order_by(
++        {'az': 'descripcion', 'za': '-descripcion'}.get(g.get('don_sort'), '-id')), 'pag_don')
++    donaciones = list(pagina_donaciones)
+     for d in donaciones:
+         primero = d.registros[0] if d.registros else None
+         d.donante_nombre = primero.donante.nombre if primero and primero.donante else None
+@@ -97,7 +100,8 @@ def datos_gestion(request):
+         solicitudes = solicitudes.annotate(_r=_rank_prioridad('solicitante__prioridad')).order_by('_r', '-id')
+     else:
+         solicitudes = solicitudes.order_by('descripcion' if g.get('sol_sort') == 'az' else '-id')
+-    solicitudes = list(solicitudes)
++    pagina_solicitudes = paginar(request, solicitudes, 'pag_sol')
++    solicitudes = list(pagina_solicitudes)
+     for s in solicitudes:
+         s.json = json.dumps({
+             'idSolicitud': s.id, 'descripcion': s.descripcion, 'estado': s.estado, 'idSolicitante': s.solicitante_id,
+@@ -161,17 +165,18 @@ def datos_gestion(request):
+         'categoria': d.categoria.nombre if d.categoria else '—',
+         'stock': d.stock, 'estado': d.estado, 'donante': d.donante_nombre or '—',
+         'fechaCreacion': _iso(d.fecha) or None, 'observacion': d.observacion or '',
+-    } for d in Donacion.objects.select_related('categoria').prefetch_related(registros).order_by('-id')
++    } for d in Donacion.objects.select_related('categoria').prefetch_related(registros).order_by('-id')[:LIMITE_REPORTE]
+         for d in [_con_primer_donante(d)]]
+     reporte_solicitudes = [{
+         'idSolicitud': s.id, 'descripcion': ' — '.join(filter(None, [s.descripcion, s.ficha])),
+         'categoria': s.categoria.nombre if s.categoria else '—',
+         'estado': s.estado, 'solicitante': s.solicitante.nombre if s.solicitante else '—',
+         'fechaCreacion': s.fecha_creacion.date().isoformat(), 'observacion': s.observacion or '',
+-    } for s in Solicitud.objects.select_related('categoria', 'solicitante').order_by('-id')]
++    } for s in Solicitud.objects.select_related('categoria', 'solicitante').order_by('-id')[:LIMITE_REPORTE]]
+ 
+     return {
+-        'donaciones': donaciones, 'solicitudes': solicitudes, 'eventos': eventos, 'visitas': visitas,
++        'donaciones': donaciones, 'solicitudes': solicitudes,
++        'pagina_donaciones': pagina_donaciones, 'pagina_solicitudes': pagina_solicitudes, 'eventos': eventos, 'visitas': visitas,
+         'inventario': inventario, 'total_unidades_inventario': total_unidades, 'total_unidades_no_aptas': stock.unidades_no_aptas(),
+         'reporte_donaciones': reporte_donaciones, 'reporte_solicitudes': reporte_solicitudes,
+         **datos_lotes(),
