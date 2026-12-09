@@ -424,6 +424,7 @@
         $('#centro-carga-res').innerHTML = '<div class="centro-card centro-' + (r.total_errores ? 'aviso' : 'ok') + '">' + icono(r.total_errores ? 'aviso' : 'ok') + '<div><h4>' +
             (r.simulado ? 'Simulación: no se guardó nada. ' : 'Carga terminada. ') + r.total_creadas + ' fila(s) válidas, ' + r.total_errores + ' con error.</h4>' +
             (r.avisos || []).map(function (a) { return '<p>' + esc(a) + '</p>'; }).join('') +
+            (r.correos_enviados ? '<p>✉ Se enviaron ' + r.correos_enviados + ' correo(s) con la contraseña temporal.</p>' : '') + (r.correos_fallidos ? '<p>⚠ ' + r.correos_fallidos + ' correo(s) no se pudieron enviar: descarga sus credenciales abajo.</p>' : '') +
             (r.automatizacion ? '<p>El sistema creó ' + r.automatizacion.visitas_creadas + ' visita(s) de verificación de prioridad automáticamente.</p>' : '') + '</div></div>' +
             r.hojas.map(function (h) {
                 return '<section class="centro-sec"><h4>' + esc(h.tipo) + ' <small>' + h.creadas + ' ok · ' + h.errores + ' error(es) de ' + h.filas + '</small></h4>' +
@@ -431,7 +432,7 @@
                         return '<tr class="' + (d.ok ? 'ok' : 'mal') + '"><td>' + d.fila + '</td><td>' + (d.ok ? '✔ ' : '✖ ') + esc(d.mensaje) + '</td></tr>';
                     }).join('') + '</tbody></table></div></section>';
             }).join('') +
-            (estado.credenciales.length && !r.simulado ? '<div class="centro-bloque centro-aviso"><b>Contraseñas temporales generadas</b><p>Se muestran solo ahora. Entrégalas a cada persona y pídele que la cambie en «Mi perfil».</p>' +
+            (estado.credenciales.length && !r.simulado ? '<div class="centro-bloque centro-aviso"><b>Contraseñas sin enviar por correo</b><p>Se muestran solo ahora. Entrégalas a cada persona y pídele que la cambie en «Mi perfil».</p>' +
                 '<button type="button" class="btn btn-sm btn-primary" id="centro-cred">Descargar credenciales (CSV)</button></div>' : '');
         var b = $('#centro-cred');
         if (b) b.onclick = function () {

@@ -359,6 +359,22 @@ PROCESADORES = {'categorias': _fila_categoria, 'usuarios': _fila_usuario, 'stock
                 'donaciones': _fila_donacion, 'solicitudes': _fila_solicitud}
 
 
+def _enviar_claves(informe):
+    """Envía cada contraseña temporal por correo (fuera de la transacción). En pantalla solo quedan
+    las credenciales de quienes NO recibieron el correo, para entregarlas por otro medio."""
+    from core.notificaciones import enviar_correo
+    pendientes = []
+    for c in informe['credenciales']:
+        try:
+            enviar_correo(c['email'], 'Donapp – Tu cuenta y contraseña temporal', 'cuentas/emails/clave_temporal',
+                          {'nombre': c['nombre'], 'email': c['email'], 'password': c['password']})
+            informe['correos_enviados'] += 1
+        except Exception:
+            pendientes.append(c)
+    informe['correos_fallidos'] = len(pendientes)
+    informe['credenciales'] = pendientes
+
+
 def importar(hojas, actor, simular=True, progreso=None):
     """Procesa las hojas en orden de dependencia. Devuelve el informe completo."""
     ctx = {'credenciales': [], 'solicitudes': [], 'simular': simular}
@@ -397,10 +413,13 @@ def importar(hojas, actor, simular=True, progreso=None):
         if not informe['hojas']:
             raise ErrorDeCarga('No se encontró ninguna hoja o tabla reconocible. Descarga la plantilla para ver el formato.')
         informe['credenciales'] = ctx['credenciales']
+        informe['correos_enviados'] = 0
         informe['total_creadas'] = sum(h['creadas'] for h in informe['hojas'])
         informe['total_errores'] = sum(h['errores'] for h in informe['hojas'])
         if simular:
             transaction.set_rollback(True)
+    if not simular and ctx['credenciales']:
+        _enviar_claves(informe)
     if not simular and ctx['solicitudes']:
         from .automatizacion import automatizar
         informe['automatizacion'] = automatizar()

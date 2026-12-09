@@ -1,0 +1,11 @@
+{% autoescape off %}Hola, {{ nombre }}
+
+La Fundación CES Waldorf creó tu cuenta en Donapp.
+
+Correo: {{ email }}
+Contraseña temporal: {{ password }}
+
+Por seguridad, inicia sesión y cámbiala de inmediato en «Mi perfil». No compartas esta contraseña.
+
+Equipo Donapp
+{% endautoescape %}
