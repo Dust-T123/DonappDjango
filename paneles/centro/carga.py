@@ -1,9 +1,9 @@
 """Carga masiva e inicial de datos desde Excel (.xlsx), CSV y PDF con tablas.
 
-Cada fila pasa por las MISMAS validaciones que los formularios de la aplicaci?n (documento por
-tipo, edad m?nima, correo ?nico, vencimiento obligatorio, etc.). Antes de guardar se puede
-SIMULAR: se ejecuta todo dentro de una transacci?n que se deshace, y se informa fila por fila
-qu? se crear?a y qu? falla. Las prioridades importadas quedan como ?declaradas?: solo una visita
+Cada fila pasa por las MISMAS validaciones que los formularios de la aplicación (documento por
+tipo, edad mínima, correo único, vencimiento obligatorio, etc.). Antes de guardar se puede
+SIMULAR: se ejecuta todo dentro de una transacción que se deshace, y se informa fila por fila
+qué se crearía y qué falla. Las prioridades importadas quedan como «declaradas»: solo una visita
 domiciliaria las verifica.
 """
 
@@ -38,11 +38,11 @@ COLUMNAS = {
 }
 EJEMPLOS = {
     'categorias': [['Alimentos', 'si'], ['Ropa', 'no']],
-    'usuarios': [['Ana Mar?a', 'G?mez', 'CC', '1012345678', '1990-05-20', 'Calle 10 # 20-30', 'ana@correo.com',
+    'usuarios': [['Ana María', 'Gómez', 'CC', '1012345678', '1990-05-20', 'Calle 10 # 20-30', 'ana@correo.com',
                   '3001234567', 'Necesita alimentos', 'media', 'donante', 'activo']],
     'stock': [['Arroz 1 kg', 'Alimentos', 40, '2027-06-30'], ['Cobijas', 'Ropa', 25, '']],
     'donaciones': [['Lentejas 500 g', 'Alimentos', 12, '2027-03-15', '1012345678', 'pendiente']],
-    'solicitudes': [['Necesito cobijas para dos ni?os', 'Ropa', 2, 'Cobijas', '1012345678']],
+    'solicitudes': [['Necesito cobijas para dos niños', 'Ropa', 2, 'Cobijas', '1012345678']],
 }
 ALIAS = {
     'documento': 'num_documento', 'numero_documento': 'num_documento', 'n_documento': 'num_documento',
@@ -69,7 +69,7 @@ class ErrorDeCarga(Exception):
     pass
 
 
-# ?? Lectura de archivos ??????????????????????????????????????????????????????
+# ── Lectura de archivos ──────────────────────────────────────────────────
 
 def _columna(texto):
     t = stock.normalizar(texto).replace(' ', '_')
@@ -97,11 +97,11 @@ def _fecha(valor):
             return datetime.strptime(valor[:10] if fmt.startswith('%Y-') else valor, fmt).date()
         except ValueError:
             continue
-    raise ValueError(f'Fecha no v?lida: ?{valor}?. Usa AAAA-MM-DD o DD/MM/AAAA.')
+    raise ValueError(f'Fecha no válida: «{valor}». Usa AAAA-MM-DD o DD/MM/AAAA.')
 
 
 def _filas_de_matriz(matriz):
-    """Matriz de celdas -> lista de dicts con columnas can?nicas (la primera fila no vac?a es el encabezado)."""
+    """Matriz de celdas -> lista de dicts con columnas canónicas (la primera fila no vacía es el encabezado)."""
     matriz = [[_celda(c) for c in fila] for fila in matriz if any(_celda(c) for c in fila)]
     if not matriz:
         return []
@@ -138,18 +138,18 @@ def leer_archivo(archivo, tipo_forzado=''):
     """Devuelve {tipo: [filas]}. Soporta .xlsx, .csv y .pdf (tablas con texto)."""
     nombre = (archivo.name or '').lower()
     if archivo.size > MAX_BYTES:
-        raise ErrorDeCarga('El archivo supera 5 MB. Div?delo en partes.')
+        raise ErrorDeCarga('El archivo supera 5 MB. Divídelo en partes.')
     contenido = archivo.read()
     hojas = {}
     if nombre.endswith('.xlsx'):
         try:
             from openpyxl import load_workbook
         except ImportError:
-            raise ErrorDeCarga('Falta la librer?a openpyxl. Ejecuta: pip install -r requirements.txt')
+            raise ErrorDeCarga('Falta la librería openpyxl. Ejecuta: pip install -r requirements.txt')
         try:
             libro = load_workbook(io.BytesIO(contenido), read_only=True, data_only=True)
         except Exception:
-            raise ErrorDeCarga('No se pudo abrir el Excel. Verifica que sea un archivo .xlsx v?lido.')
+            raise ErrorDeCarga('No se pudo abrir el Excel. Verifica que sea un archivo .xlsx válido.')
         for hoja in libro.worksheets:
             filas = _filas_de_matriz(list(hoja.iter_rows(values_only=True)))
             tipo = tipo_forzado or detectar_tipo(filas, hoja.title)
@@ -171,7 +171,7 @@ def leer_archivo(archivo, tipo_forzado=''):
         try:
             import pdfplumber
         except ImportError:
-            raise ErrorDeCarga('Falta la librer?a pdfplumber. Ejecuta: pip install -r requirements.txt')
+            raise ErrorDeCarga('Falta la librería pdfplumber. Ejecuta: pip install -r requirements.txt')
         try:
             with pdfplumber.open(io.BytesIO(contenido)) as pdf:
                 tablas = [t for pagina in pdf.pages for t in pagina.extract_tables()]
@@ -204,7 +204,7 @@ def leer_archivo(archivo, tipo_forzado=''):
     return hojas
 
 
-# ?? Procesamiento ????????????????????????????????????????????????????????????
+# ── Procesamiento ──────────────────────────────────────────────────
 
 def _clave_temporal():
     letras = ''.join(secrets.choice(string.ascii_letters) for _ in range(8))
@@ -218,18 +218,18 @@ def _si(valor):
 def _categoria(nombre):
     n = stock.normalizar(nombre)
     if not n:
-        raise ValueError('Falta la categor?a.')
+        raise ValueError('Falta la categoría.')
     for c in Categoria.objects.all():
         if stock.normalizar(c.nombre) == n:
             return c
-    raise ValueError(f'La categor?a ?{nombre}? no existe: incl?yela en la hoja ?categorias? o cr?ala antes.')
+    raise ValueError(f'La categoría «{nombre}» no existe: inclúyela en la hoja «categorias» o créala antes.')
 
 
 def _cantidad(valor):
     try:
         n = int(float(_celda(valor)))
     except ValueError:
-        raise ValueError(f'La cantidad ?{valor}? no es un n?mero.')
+        raise ValueError(f'La cantidad «{valor}» no es un número.')
     if not 1 <= n <= 9999:
         raise ValueError('La cantidad debe estar entre 1 y 9999.')
     return n
@@ -250,14 +250,14 @@ def _usuario_por_documento(doc, rol='donante'):
     if not u and valor:
         u = Usuario.objects.filter(nombre__iexact=valor, rol=rol).first()
     if not u:
-        raise ValueError(f'No existe un {rol} con el documento ?{valor}?. Incl?yelo en la hoja ?usuarios?.')
+        raise ValueError(f'No existe un {rol} con el documento «{valor}». Inclúyelo en la hoja «usuarios».')
     return u
 
 
 def _primer_error(form):
     for campo, errores in form.errors.items():
         return errores[0]
-    return 'Datos no v?lidos.'
+    return 'Datos no válidos.'
 
 
 def _fila_categoria(f, actor, ctx):
@@ -266,7 +266,7 @@ def _fila_categoria(f, actor, ctx):
         raise ValueError(_primer_error(form))
     Categoria.objects.create(nombre=form.cleaned_data['nombre_categoria'], creado_por=actor,
                              requiere_vencimiento=_si(f.get('requiere_vencimiento')))
-    return 'Categor?a creada.'
+    return 'Categoría creada.'
 
 
 def _fila_usuario(f, actor, ctx):
@@ -295,12 +295,12 @@ def _fila_usuario(f, actor, ctx):
         necesidad=(c['necesidad'] or None) if es_donante else None,
         prioridad=(c['prioridad'] or None) if es_donante else None)
     ctx['credenciales'].append({'nombre': f'{c["nombre"]} {c["apellido"]}', 'email': c['email'], 'password': clave})
-    nota = ' Prioridad cargada como DECLARADA: se verificar? con visita.' if es_donante and c['prioridad'] else ''
+    nota = ' Prioridad cargada como DECLARADA: se verificará con visita.' if es_donante and c['prioridad'] else ''
     return f'Usuario creado ({rol}).{nota}'
 
 
 def _lote(f, estado, donante=None):
-    descripcion = _texto(f.get('descripcion'), 5, 200, 'La descripci?n')
+    descripcion = _texto(f.get('descripcion'), 5, 200, 'La descripción')
     categoria = _categoria(f.get('categoria'))
     cantidad = _cantidad(f.get('cantidad'))
     vence = _fecha(f.get('fecha_vencimiento'))
@@ -317,30 +317,30 @@ def _lote(f, estado, donante=None):
 
 def _fila_stock(f, actor, ctx):
     don, apto, motivo = _lote(f, 'aprobada')
-    return f'{don.stock} unidad(es) ingresadas al stock.' if apto else f'Ingres? como NO APTO: {motivo}'
+    return f'{don.stock} unidad(es) ingresadas al stock.' if apto else f'Ingresó como NO APTO: {motivo}'
 
 
 def _fila_donacion(f, actor, ctx):
     donante = _usuario_por_documento(f.get('donante_documento'))
     estado = stock.normalizar(f.get('estado')) or 'pendiente'
     if estado not in ('pendiente', 'aprobada'):
-        raise ValueError('El estado de una donaci?n importada solo puede ser ?pendiente? o ?aprobada?.')
+        raise ValueError('El estado de una donación importada solo puede ser «pendiente» o «aprobada».')
     don, apto, motivo = _lote(f, estado, donante)
     if estado == 'aprobada' and not apto:
-        return f'Donaci?n creada como NO APTA: {motivo}'
-    return f'Donaci?n creada ({estado}).'
+        return f'Donación creada como NO APTA: {motivo}'
+    return f'Donación creada ({estado}).'
 
 
 def _fila_solicitud(f, actor, ctx):
     solicitante = _usuario_por_documento(f.get('solicitante_documento'))
     if solicitante.estado != 'activo':
-        raise ValueError('La cuenta del solicitante est? inactiva.')
+        raise ValueError('La cuenta del solicitante está inactiva.')
     s = Solicitud.objects.create(
-        descripcion=_texto(f.get('descripcion'), 5, 300, 'La descripci?n'), solicitante=solicitante,
+        descripcion=_texto(f.get('descripcion'), 5, 300, 'La descripción'), solicitante=solicitante,
         categoria=_categoria(f.get('categoria')), cantidad=_cantidad(f.get('cantidad') or 1),
-        articulo=_texto(f.get('articulo') or '', 0, 200, 'El art?culo'), estado='pendiente')
+        articulo=_texto(f.get('articulo') or '', 0, 200, 'El artículo'), estado='pendiente')
     ctx['solicitudes'].append(s)
-    return 'Solicitud creada como pendiente: se evaluar? con stock y prioridad.'
+    return 'Solicitud creada como pendiente: se evaluará con stock y prioridad.'
 
 
 PROCESADORES = {'categorias': _fila_categoria, 'usuarios': _fila_usuario, 'stock': _fila_stock,
@@ -353,7 +353,7 @@ def importar(hojas, actor, simular=True):
     informe = {'simulado': simular, 'hojas': [], 'credenciales': [], 'avisos': []}
     desconocidas = [k[1:] for k in hojas if k.startswith('?')]
     for d in desconocidas:
-        informe['avisos'].append(f'No se reconoci? el contenido de ?{d}?: se ignor?. Usa la plantilla para ver los '
+        informe['avisos'].append(f'No se reconoció el contenido de «{d}»: se ignoró. Usa la plantilla para ver los '
                                  'encabezados esperados.')
     with transaction.atomic():
         for tipo in ORDEN:
@@ -377,7 +377,7 @@ def importar(hojas, actor, simular=True):
                     hoja['detalle'].append({'fila': f['_fila'], 'ok': ok, 'mensaje': mensaje})
             informe['hojas'].append(hoja)
         if not informe['hojas']:
-            raise ErrorDeCarga('No se encontr? ninguna hoja o tabla reconocible. Descarga la plantilla para ver el formato.')
+            raise ErrorDeCarga('No se encontró ninguna hoja o tabla reconocible. Descarga la plantilla para ver el formato.')
         informe['credenciales'] = ctx['credenciales']
         informe['total_creadas'] = sum(h['creadas'] for h in informe['hojas'])
         informe['total_errores'] = sum(h['errores'] for h in informe['hojas'])
@@ -389,13 +389,13 @@ def importar(hojas, actor, simular=True):
     return informe
 
 
-# ?? Plantilla y exportaci?n ??????????????????????????????????????????????????
+# ── Plantilla y exportación ──────────────────────────────────────────────────
 
 def _libro():
     try:
         from openpyxl import Workbook
     except ImportError:
-        raise ErrorDeCarga('Falta la librer?a openpyxl. Ejecuta: pip install -r requirements.txt')
+        raise ErrorDeCarga('Falta la librería openpyxl. Ejecuta: pip install -r requirements.txt')
     return Workbook()
 
 
@@ -420,9 +420,9 @@ def plantilla_xlsx():
         ['1) Cada hoja es un tipo de dato: categorias, usuarios, stock, donaciones, solicitudes.'],
         ['2) No cambies los encabezados. Borra las filas de ejemplo y escribe las tuyas.'],
         ['3) Fechas: AAAA-MM-DD o DD/MM/AAAA. Los alimentos y medicinas exigen fecha_vencimiento.'],
-        ['4) Usa ?Simular? antes de cargar: ver?s qu? filas fallan y por qu?, sin guardar nada.'],
-        ['5) Las solicitudes siempre entran como pendientes; la prioridad importada queda ?declarada? hasta una visita.'],
-        ['6) Tambi?n puedes subir un PDF o CSV con tablas con estos mismos encabezados.']], primera=True)
+        ['4) Usa «Simular» antes de cargar: verás qué filas fallan y por qué, sin guardar nada.'],
+        ['5) Las solicitudes siempre entran como pendientes; la prioridad importada queda «declarada» hasta una visita.'],
+        ['6) También puedes subir un PDF o CSV con tablas con estos mismos encabezados.']], primera=True)
     for tipo in ORDEN:
         _hoja(libro, tipo, COLUMNAS[tipo], EJEMPLOS[tipo])
     salida = io.BytesIO()
@@ -460,7 +460,7 @@ def datos_exportacion(tipo, solo_donantes=False):
                   s.solicitante.num_documento if s.solicitante else '', s.solicitante.prioridad if s.solicitante else '',
                   s.observacion or ''] for s in Solicitud.objects.select_related('categoria', 'solicitante').order_by('id')]
     else:
-        raise ErrorDeCarga('Tipo de exportaci?n no v?lido.')
+        raise ErrorDeCarga('Tipo de exportación no válido.')
     return enc, filas
 
 

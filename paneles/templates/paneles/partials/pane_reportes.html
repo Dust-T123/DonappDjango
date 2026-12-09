@@ -26,7 +26,18 @@
                     </div>
                     <button class="btn btn-primary" onclick="generarReporteSolicitudes()"><i class="fa-solid fa-file-pdf"></i> Generar PDF</button>
                 </div>
+                {% for clave, r in reportes_extra.items %}
+                <div class="card reporte-card" data-reporte="{{ clave }}">
+                    <div class="reporte-icon blue"><i class="fa-solid fa-table"></i></div>
+                    <h3>Reporte de {{ r.titulo }}</h3>
+                    <p>{{ r.filas|length }} registro(s). Filtra y descarga en PDF o en Excel (CSV).</p>
+                    <div class="reporte-filters"><label>Filtrar por:</label><select class="form-input" aria-label="Filtro de {{ r.titulo }}"></select></div>
+                    <button type="button" class="btn btn-primary" data-formato="pdf"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                    <button type="button" class="btn btn-secondary" data-formato="csv"><i class="fa-solid fa-file-csv"></i> CSV</button>
+                </div>
+                {% endfor %}
             </div>
+            {{ reportes_extra|json_script:"reportesExtra" }}
             {{ reporte_donaciones|json_script:"donacionesData" }}
             {{ reporte_solicitudes|json_script:"solicitudesData" }}
         </div>

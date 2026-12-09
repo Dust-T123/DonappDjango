@@ -4,3 +4,4 @@
 {% url 'centro_resumen' as centro_resumen_url %}
 <script>window.DONAPP_CENTRO = { rol: "{{ request.user.rol }}", base: "{{ centro_resumen_url|slice:':-8' }}" };</script>
 <script src="{% static 'assets/js/centro.js' %}"></script>
+<script src="{% static 'assets/js/estados_finales.js' %}"></script>

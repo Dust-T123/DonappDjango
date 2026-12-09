@@ -42,7 +42,7 @@ CANTIDAD_INUSUAL = 500
 TRANSICIONES = {
     'pendiente': {'aprobada', 'rechazada', 'cancelada'},
     'aprobada': {'completada', 'pendiente', 'rechazada', 'cancelada'},
-    'rechazada': {'pendiente', 'aprobada'},
+    'rechazada': set(),
     'completada': set(),
     'cancelada': set(),
 }
@@ -266,6 +266,16 @@ def evaluar_solicitud(sol, nuevo, actor=None):
         elif disp < sol.cantidad:
             ev.bloqueo('stock_insuficiente', f'Hay {disp} unidad(es) aptas y la solicitud pide {sol.cantidad}.',
                        'Espera más donaciones, o pide al solicitante que ajuste la cantidad.')
+        # Talla/artículo: avisar si se cubre con algo parecido o si hay parecidos que no aceptó
+        parecidos = stock.parecidos_para(sol, aptos)
+        if parecidos:
+            detalle = ', '.join(sorted({f'«{l.descripcion}»' + (f' ({l.ficha})' if l.ficha else '') for l in parecidos}))[:250]
+            if not sol.acepta_similar:
+                ev.info('hay_similar', f'Hay opciones parecidas que no coinciden del todo: {detalle}.',
+                        'La persona no marcó que acepta similares: contáctala antes de ofrecérselas.')
+            elif stock.exactas_para(sol, aptos) < sol.cantidad and disp >= sol.cantidad:
+                ev.aviso('entrega_similar', f'No alcanza lo exacto; se completará con algo similar: {detalle}.',
+                         'La persona aceptó recibir un bien similar. Confírmale la talla o el artículo.')
         # 2) PRIORIDAD: estricta, depende de la visita domiciliaria
         if not p['verificada']:
             motivo = ('su verificación venció' if p['verificada_en'] else
@@ -422,6 +432,7 @@ def evaluar_donacion(don, nuevo, actor=None, fecha_vencimiento=None):
         ev.info('stock_resultante', f'El inventario recibirá {don.stock} unidad(es) de «{don.descripcion}».')
     elif nuevo == 'rechazada':
         ev.campos['observacion_obligatoria'] = True
+        ev.info('final', 'Rechazada es un estado final: después no podrás modificarla.')
         if don.estado == 'aprobada':
             _bloquear_si_comprometido(ev, don, comprometido, 'rechazar')
     elif nuevo in ('completada', 'cancelada', 'pendiente'):

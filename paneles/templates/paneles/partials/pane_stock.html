@@ -4,6 +4,13 @@
                 <h2 class="page-title">Stock Disponible en la Fundación</h2>
                 <p class="page-subtitle">Suma de todas las donaciones <strong>aprobadas</strong>, agrupadas por artículo — lo que hay listo para asignar a un beneficiario.</p>
             </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px">
+                <button type="button" class="btn btn-sm btn-primary" data-vista="inventario" onclick="vistaStock('inventario')"><i class="fa-solid fa-boxes-stacked"></i> Inventario</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-vista="lotes" onclick="vistaStock('lotes')"><i class="fa-solid fa-warehouse"></i> Gestionar lotes</button>
+                <button type="button" class="btn btn-sm btn-secondary" data-vista="historial" onclick="vistaStock('historial')"><i class="fa-solid fa-clock-rotate-left"></i> Historial</button>
+                <button type="button" class="btn btn-sm btn-success" onclick="nuevoLote()" style="margin-left:auto"><i class="fa-solid fa-plus"></i> Agregar producto</button>
+            </div>
+            <div id="stock-inventario" class="stock-panel">
             <div class="stats-grid" style="margin-bottom:20px">
                 <div class="stat-card"><div class="stat-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
                     <div class="stat-info"><h3>{{ total_unidades_inventario }}</h3><p>Unidades totales disponibles</p></div></div>
@@ -51,10 +58,72 @@
                 </table></div>
                 {% endif %}
             </div>
+            {% if total_unidades_no_aptas %}
+            <div class="card" style="margin-top:16px">
+                <h3 class="page-title">Productos no aptos para entregar</h3>
+                <p class="text-muted">Unidades retenidas por vencimiento o restricción de categoría: <strong>{{ total_unidades_no_aptas }}</strong></p>
+                <div class="table-wrap"><table>
+                    <thead><tr><th>Artículo</th><th>Categoría</th><th>Unidades</th><th>Motivo</th></tr></thead>
+                    <tbody>{% for l in lotes_no_aptos %}<tr><td>{{ l.descripcion }}</td><td>{{ l.categoria.nombre|default:"—" }}</td><td>{{ l.stock }}</td><td>{{ l.motivo }}</td></tr>{% endfor %}</tbody>
+                </table></div>
+            </div>
+            {% endif %}
+            </div>
+            <div id="stock-lotes" class="stock-panel" style="display:none">
+                <div class="card">
+                    <div class="filter-bar" style="margin-bottom:12px">
+                        <input type="search" id="buscarLote" class="form-input search-input" placeholder="🔍 Buscar lote..." aria-label="Buscar lote">
+                        <select id="filtroCategoria" class="form-input sel-small" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option>
+                            {% for c in todas_categorias %}<option value="{{ c.id }}">{{ c.nombre }}</option>{% endfor %}</select>
+                        <select id="filtroCondicion" class="form-input sel-small" aria-label="Filtrar por condición">
+                            <option value="">Todas las condiciones</option><option value="apto">Aptos</option><option value="noapto">No aptos</option>
+                            <option value="pronto">Vencen en 30 días</option><option value="reservado">Con reservas</option></select>
+                        <button type="button" class="btn btn-sm btn-secondary" id="limpiarFiltros">Limpiar</button>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px">
+                        <span id="conteoLotes" class="text-muted" aria-live="polite"></span>
+                        <span style="margin-left:auto"></span>
+                        <button type="button" class="btn btn-sm btn-warning" data-bloque="no_apto" disabled><i class="fa-solid fa-ban"></i> Marcar no aptos</button>
+                        <button type="button" class="btn btn-sm btn-success" data-bloque="reactivar" disabled><i class="fa-solid fa-rotate-left"></i> Reactivar</button>
+                        <button type="button" class="btn btn-sm btn-danger" data-bloque="baja" disabled><i class="fa-solid fa-trash"></i> Dar de baja</button>
+                    </div>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th><input type="checkbox" id="marcarTodos" aria-label="Seleccionar todos los lotes visibles"></th><th>Lote</th><th>Artículo</th><th>Categoría</th><th>Unidades</th><th>Condición</th><th>Acciones</th></tr></thead>
+                        <tbody>
+                        {% for l in lotes %}
+                            <tr data-cat="{{ l.categoria_id }}" data-estado="{% if l.razon %}noapto{% else %}apto{% endif %}{% if l.pronto %} pronto{% endif %}{% if l.reservadas %} reservado{% endif %}">
+                                <td><input type="checkbox" class="check-lote" value="{{ l.id }}" aria-label="Seleccionar lote {{ l.id }}"></td>
+                                <td>#{{ l.id }}</td>
+                                <td class="td-desc">{{ l.descripcion }}{% if l.ficha or l.fecha_vencimiento %}<br><small class="text-muted">{{ l.ficha }}{% if l.fecha_vencimiento %} Vence {{ l.fecha_vencimiento|date:"d/m/Y" }}{% endif %}</small>{% endif %}</td>
+                                <td>{{ l.categoria.nombre|default:"—" }}</td>
+                                <td>{{ l.stock }}{% if l.reservadas %}<br><small class="text-muted">{{ l.reservadas }} reservadas</small>{% endif %}</td>
+                                <td>{% if l.razon %}<span class="badge estado-rechazada" title="{{ l.razon }}">No apto</span><br><small class="text-muted">{{ l.razon }}</small>{% else %}<span class="badge estado-aprobada">Apto</span>{% endif %}</td>
+                                <td class="td-actions" data-json="{{ l.json }}">
+                                    <button type="button" class="btn btn-sm btn-primary" title="Editar" aria-label="Editar lote" onclick="editarLote(JSON.parse(this.parentNode.dataset.json))"><i class="fa-solid fa-pen"></i></button>
+                                    {% if l.apto and l.stock %}<button type="button" class="btn btn-sm btn-warning" title="Marcar no apto" aria-label="Marcar no apto" onclick="accionLote(JSON.parse(this.parentNode.dataset.json),'no_apto')"><i class="fa-solid fa-ban"></i></button>{% elif not l.apto %}<button type="button" class="btn btn-sm btn-success" title="Reactivar" aria-label="Reactivar lote" onclick="accionLote(JSON.parse(this.parentNode.dataset.json),'reactivar')"><i class="fa-solid fa-rotate-left"></i></button>{% endif %}
+                                    <button type="button" class="btn btn-sm btn-danger" title="Dar de baja" aria-label="Dar de baja" onclick="accionLote(JSON.parse(this.parentNode.dataset.json),'baja')"><i class="fa-solid fa-trash"></i></button>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="7" class="empty-row">No hay lotes en el inventario.</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table></div>
+                </div>
+            </div>
+            <div id="stock-historial" class="stock-panel" style="display:none">
+                <div class="card"><div class="table-wrap"><table>
+                    <thead><tr><th>Fecha</th><th>Quién</th><th>Acción</th><th>Artículo</th><th>Unidades</th><th>Motivo y cambios</th></tr></thead>
+                    <tbody>
+                    {% for m in movimientos %}
+                        <tr><td>{{ m.fecha|date:"d/m/Y H:i" }}</td><td>{{ m.autor.nombre|default:"—" }}</td><td>{{ m.accion|capfirst }}</td>
+                            <td>{{ m.articulo }}</td><td>{{ m.unidades_antes }} → {{ m.unidades_despues }}</td>
+                            <td style="white-space:normal;overflow-wrap:anywhere;min-width:260px">{{ m.motivo }}{% if m.detalle %}<br><small class="text-muted">{{ m.detalle }}</small>{% endif %}</td></tr>
+                    {% empty %}
+                        <tr><td colspan="6" class="empty-row">Aún no hay movimientos.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table></div></div>
+            </div>
+            {{ campos_stock|json_script:"camposStock" }}
         </div>
-{% if total_unidades_no_aptas %}
-<div class="card" style="margin-top:16px">
-    <h3 class="page-title">Productos no aptos para entregar</h3>
-    <p class="text-muted">Unidades retenidas por vencimiento o restricci?n de categor?a: <strong>{{ total_unidades_no_aptas }}</strong></p>
-</div>
-{% endif %}

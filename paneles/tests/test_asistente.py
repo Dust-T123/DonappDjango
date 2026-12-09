@@ -8,6 +8,7 @@ from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from categorias.models import Categoria
 from cuentas.models import CorreccionDatos, Usuario
@@ -94,7 +95,7 @@ class PanelAsistenteTests(TestCase):
         self.assertEqual([s.descripcion for s in r.context['solicitudes']], ['S-urgente'])
 
     def test_donaciones_busqueda_por_donante_y_sin_duplicados(self):
-        d = Donacion.objects.create(descripcion='Mesa', categoria=self.cat)
+        d = Donacion.objects.create(descripcion='Mesa', categoria=self.cat, stock=1)
         DonacionUsuario.objects.create(donante=self.ana, donacion=d)
         DonacionUsuario.objects.create(donante=self.beto, donacion=d)
         r = self.client.get(reverse('dashboard_asistente'), {'don_search': 'Ana'})
@@ -161,13 +162,13 @@ class PanelAsistenteTests(TestCase):
                                                             titulo_pub='Nuevo título', estado_evento='finalizado'))
         e.refresh_from_db()
         self.assertEqual((e.nombre, e.estado), ('Nuevo título', 'finalizado'))
-        self.post('asis_evento_estado', e.id, estado='publicado')
+        self.post('asis_evento_estado', e.id, estado='publicado')   # finalizado: ya no cambia
         self.post('asis_evento_estado', e.id, estado='inventado')
-        e.refresh_from_db(); self.assertEqual(e.estado, 'publicado')
+        e.refresh_from_db(); self.assertEqual(e.estado, 'finalizado')
 
     # ── donaciones / solicitudes ──
     def test_rechazar_exige_observacion_y_aprobar_notifica(self):
-        d = Donacion.objects.create(descripcion='Mesa', categoria=self.cat)
+        d = Donacion.objects.create(descripcion='Mesa', categoria=self.cat, stock=1)
         DonacionUsuario.objects.create(donante=self.ana, donacion=d)
         self.post('asis_donacion_estado', d.id, estado='rechazada', observacion='  ')
         d.refresh_from_db(); self.assertEqual(d.estado, 'pendiente')
@@ -179,23 +180,30 @@ class PanelAsistenteTests(TestCase):
         self.assertTrue('APROBADA' in mail.outbox[0].body)
 
     def test_fallo_de_correo_no_impide_el_cambio_de_estado(self):
-        d = Donacion.objects.create(descripcion='Mesa', categoria=self.cat)
+        d = Donacion.objects.create(descripcion='Mesa', categoria=self.cat, stock=1)
         DonacionUsuario.objects.create(donante=self.ana, donacion=d)
         with mock.patch('core.notificaciones.EmailMultiAlternatives.send', side_effect=OSError('smtp caído')):
             r = self.post('asis_donacion_estado', d.id, estado='aprobada')
         self.assertEqual(r.status_code, 302)
         d.refresh_from_db(); self.assertEqual(d.estado, 'aprobada')
 
+    def _con_stock_y_prioridad_verificada(self):
+        Donacion.objects.create(descripcion='Cobijas', categoria=self.cat, stock=10, estado='aprobada')
+        self.ana.prioridad_verificada_en = timezone.now()
+        self.ana.save(update_fields=['prioridad_verificada_en'])
+
     def test_estado_solicitud_asigna_gestor(self):
+        self._con_stock_y_prioridad_verificada()
         s = Solicitud.objects.create(descripcion='Cobijas', solicitante=self.ana, categoria=self.cat)
         self.assertIsNone(s.gestor)
-        self.post('asis_solicitud_estado', s.id, estado='aprobada', observacion='ok')
+        self.post('asis_solicitud_estado', s.id, estado='aprobada', observacion='ok', confirmar='1')
         s.refresh_from_db(); self.assertEqual((s.estado, s.gestor), ('aprobada', self.asis))
         self.assertEqual(mail.outbox[-1].to, ['ana@x.co'])
 
     def test_observacion_en_correo_va_escapada_en_html(self):
+        self._con_stock_y_prioridad_verificada()
         s = Solicitud.objects.create(descripcion='Cobijas', solicitante=self.ana, categoria=self.cat)
-        self.post('asis_solicitud_estado', s.id, estado='aprobada', observacion='<b>hola</b>')
+        self.post('asis_solicitud_estado', s.id, estado='aprobada', observacion='<b>hola</b>', confirmar='1')
         html = mail.outbox[-1].alternatives[0][0]
         self.assertTrue('&lt;b&gt;hola&lt;/b&gt;' in html)
 
@@ -261,7 +269,7 @@ class PanelAsistenteTests(TestCase):
         self.ana.refresh_from_db(); self.assertEqual(self.ana.estado, 'activo')
 
     def test_historial_donante_json(self):
-        d = Donacion.objects.create(descripcion='Mesa', categoria=self.cat)
+        d = Donacion.objects.create(descripcion='Mesa', categoria=self.cat, stock=1)
         DonacionUsuario.objects.create(donante=self.ana, donacion=d)
         Solicitud.objects.create(descripcion='Cobijas', solicitante=self.ana, categoria=self.cat)
         Solicitud.objects.create(descripcion='Ajena', solicitante=self.beto, categoria=self.cat)
@@ -296,11 +304,12 @@ class PanelAsistenteTests(TestCase):
         self.assertEqual(VisitaObservacion.objects.get().texto, 'Se visitará el lunes')
         self.ana.refresh_from_db(); self.assertEqual(self.ana.observacion_visita, 'Se visitará el lunes')
         self.assertEqual(mail.outbox[-1].to, ['ana@x.co'])
-        self.post('asis_visita_estado', v.id, estado='realizada')
+        self.post('asis_visita_estado', v.id, estado='realizada', prioridad='media', confirmar='1',
+                  observacion='Se visitó el hogar y se confirmó la necesidad de apoyo alimentario de la familia.')
         self.post('asis_visita_estado', v.id, estado='aprobada')  # finalizada: ya no cambia
         v.refresh_from_db(); self.assertEqual(v.estado, 'realizada')
         self.post('asis_visita_nota', v.id, texto='Se entregó el mercado')
-        self.assertEqual(v.observaciones.count(), 2, 'una visita finalizada aún admite notas')
+        self.assertEqual(v.observaciones.count(), 3, 'una visita finalizada aún admite notas')
 
     # ── perfil y contraseña ──
     def test_perfil_actualiza_solo_contacto(self):

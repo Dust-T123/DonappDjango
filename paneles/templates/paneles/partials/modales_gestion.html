@@ -5,6 +5,7 @@
     <form id="formDonacion" method="POST" onsubmit="return validarObservacionRequerida('don_estado','don_obs','don_obs_err')">
         {% csrf_token %}
         <input type="hidden" id="don_id">
+        <p class="form-hint"><i class="fa-solid fa-circle-info"></i> Aprueba solo cuando hayas recibido y revisado el producto: al aprobar entra al stock.</p>
         <div class="form-group"><label>Estado</label>
             <select name="estado" id="don_estado" class="form-input" onchange="actualizarHintObservacion('don_estado','don_obs_hint','don_obs','don_obs_err')">
                 <option value="pendiente">Pendiente</option><option value="aprobada">Aprobada</option><option value="rechazada">Rechazada</option><option value="completada">Completada</option><option value="cancelada">Cancelada</option>
@@ -144,4 +145,40 @@
     <div id="dg_cuerpo"></div>
     <p id="dg_nota" class="text-muted detalle-nota" hidden></p>
     <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="cerrarModal('modalDetalleGeneral')">Cerrar</button></div>
+</div></div>
+
+<div id="modalLote" class="modal"><div class="modal-content">
+    <div class="modal-header"><h3><i class="fa-solid fa-box"></i> <span id="lote_titulo">Producto</span></h3>
+        <button type="button" class="modal-close" onclick="cerrarModal('modalLote')" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button></div>
+    <form id="formLote" method="POST" data-agregar="{% url 'stock_agregar' %}" data-accion="{% url 'stock_accion' 0 'accion' %}">
+        {% csrf_token %}
+        <div class="form-group" id="lote_grp_categoria"><label>Categoría *</label>
+            <select name="categoria" class="form-input"><option value="">Selecciona una categoría</option>
+                {% for c in todas_categorias %}<option value="{{ c.id }}">{{ c.nombre }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label>Artículo *</label><input type="text" name="descripcion" class="form-input" required minlength="5" maxlength="200"></div>
+        <div class="form-group"><label>Cantidad disponible *</label><input type="number" name="cantidad" class="form-input" required min="1" max="9999" value="1"></div>
+        <div class="form-group" id="lote_grp_venc" style="display:none"><label>Fecha de vencimiento *</label><input type="date" name="fecha_vencimiento" class="form-input"></div>
+        <div id="lote_atributos"></div>
+        <div class="form-group"><label>Origen o motivo *</label><input type="text" name="motivo" class="form-input" required minlength="5" maxlength="200" placeholder="Compra, entrega en sede, corrección de conteo..."></div>
+        <div class="modal-footer">
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>
+            <button type="button" class="btn btn-secondary" onclick="cerrarModal('modalLote')">Cancelar</button>
+        </div>
+    </form>
+</div></div>
+
+<div id="modalAccionLote" class="modal"><div class="modal-content">
+    <div class="modal-header"><h3 id="accion_titulo">Lote</h3>
+        <button type="button" class="modal-close" onclick="cerrarModal('modalAccionLote')" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button></div>
+    <p id="accion_ayuda" class="form-hint"></p>
+    <form id="formAccionLote" method="POST" data-masivo="{% url 'stock_masivo' 'accion' %}">
+        {% csrf_token %}
+        <div id="accion_ids"></div>
+        <div class="form-group" id="accion_grp_cantidad"><label>Unidades afectadas *</label><input type="number" name="cantidad" class="form-input" required min="1"></div>
+        <div class="form-group"><label>Motivo *</label><textarea name="motivo" class="form-input" rows="3" required minlength="5" maxlength="200"></textarea></div>
+        <div class="modal-footer">
+            <button type="submit" class="btn btn-primary">Confirmar</button>
+            <button type="button" class="btn btn-secondary" onclick="cerrarModal('modalAccionLote')">Cancelar</button>
+        </div>
+    </form>
 </div></div>

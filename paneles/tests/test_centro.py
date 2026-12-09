@@ -387,7 +387,8 @@ class DonanteFormulariosTests(Base):
         self.entrar(self.ana)
 
     def crear_donacion(self, **extra):
-        datos = {'descripcion': 'Lentejas 500 g', 'idCategoria': self.comida.id, 'stock': 5}
+        datos = {'descripcion': 'Lentejas 500 g', 'idCategoria': self.comida.id, 'stock': 5,
+                 'attr_talla': 'M', 'attr_condicion': 'Nuevo'}
         datos.update(extra)
         return self.post('usuario_donacion_crear', **datos)
 
@@ -411,44 +412,44 @@ class DonanteFormulariosTests(Base):
         self.assertTrue(Notificacion.objects.filter(usuario=self.asis, titulo__startswith='Nueva donación').exists())
 
     def test_solicitud_con_cantidad_articulo_y_aviso_de_sin_stock(self):
-        r = self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id, cantidad=2, articulo='Cobijas')
+        r = self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id, attr_talla='M', cantidad=2, articulo='Cobijas')
         s = Solicitud.objects.get()
         self.assertEqual((s.cantidad, s.articulo), (2, 'Cobijas'))
         self.assertIn('NO hay stock', [m.message for m in r.wsgi_request._messages][0])
 
     def test_solicitud_con_stock_disponible(self):
         lote('Cobijas de lana', self.ropa, 5)
-        r = self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id, cantidad=2)
+        r = self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id, attr_talla='M', cantidad=2)
         self.assertIn('Hay stock', [m.message for m in r.wsgi_request._messages][0])
 
     def test_solicitud_cantidad_invalida(self):
         for cant in ('0', '-2', 'abc', '10000'):
-            self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id, cantidad=cant)
+            self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id, attr_talla='M', cantidad=cant)
         self.assertEqual(Solicitud.objects.count(), 0)
 
     def test_no_repite_solicitud_pendiente_del_mismo_articulo(self):
-        self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id, articulo='Cobijas')
-        self.post('usuario_solicitud_crear', descripcion='Otra vez cobijas', idCategoria=self.ropa.id, articulo='cobijas')
-        self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id)
+        self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id, attr_talla='M', articulo='Cobijas')
+        self.post('usuario_solicitud_crear', descripcion='Otra vez cobijas', idCategoria=self.ropa.id, attr_talla='M', articulo='cobijas')
+        self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id, attr_talla='M')
         self.assertEqual(Solicitud.objects.count(), 1)
 
     def test_maximo_de_solicitudes_pendientes(self):
         for n in range(6):
-            self.post('usuario_solicitud_crear', descripcion=f'Artículo distinto número {n}', idCategoria=self.ropa.id)
+            self.post('usuario_solicitud_crear', descripcion=f'Artículo distinto número {n}', idCategoria=self.ropa.id, attr_talla='M')
         self.assertEqual(Solicitud.objects.count(), 5)
 
     def test_crear_solicitud_programa_visita_de_verificacion_y_avisa(self):
-        self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id)
+        self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id, attr_talla='M')
         v = VisitaDomiciliaria.objects.get()
         self.assertTrue(v.automatica); self.assertEqual((v.usuario, v.estado), (self.ana, 'pendiente'))
         self.assertTrue(Notificacion.objects.filter(usuario=self.asis, titulo__startswith='Visita domiciliaria').exists())
         self.assertTrue(Notificacion.objects.filter(usuario=self.ana, titulo__icontains='visita').exists())
-        self.post('usuario_solicitud_crear', descripcion='Necesito zapatos', idCategoria=self.ropa.id)
+        self.post('usuario_solicitud_crear', descripcion='Necesito zapatos', idCategoria=self.ropa.id, attr_talla='M')
         self.assertEqual(VisitaDomiciliaria.objects.count(), 1)
 
     def test_no_se_crea_visita_si_la_prioridad_ya_esta_verificada(self):
         verificar(self.ana, 'media')
-        self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id)
+        self.post('usuario_solicitud_crear', descripcion='Necesito cobijas', idCategoria=self.ropa.id, attr_talla='M')
         self.assertEqual(VisitaDomiciliaria.objects.count(), 0)
 
     def test_stock_disponible_endpoint_para_el_solicitante(self):

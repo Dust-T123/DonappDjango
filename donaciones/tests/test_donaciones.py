@@ -12,7 +12,8 @@ class DonacionFormTests(TestCase):
         self.cat = Categoria.objects.create(nombre='Ropa')
 
     def form(self, archivos=None, **cambios):
-        datos = {'descripcion': 'Camisas talla M', 'idCategoria': self.cat.id, 'stock': 3}
+        datos = {'descripcion': 'Camisas talla M', 'idCategoria': self.cat.id, 'stock': 3,
+                 'attr_talla': 'M', 'attr_condicion': 'Nuevo'}
         datos.update(cambios)
         return DonacionForm(datos, archivos or {})
 

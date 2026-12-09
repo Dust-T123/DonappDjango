@@ -6,6 +6,7 @@ from django.db.models import Count, Prefetch, Q
 from django.shortcuts import render
 from django.utils import timezone
 
+from categorias import atributos
 from categorias.models import Categoria
 from core.vistas import url_imagen
 from cuentas.decorators import rol_requerido
@@ -55,7 +56,8 @@ def dashboard_usuario(request):
             'categoria': d.categoria.nombre if d.categoria else '—', 'stock': d.stock,
             'estado': d.estado, 'fechaCreacion': d.fecha.isoformat() if d.fecha else '',
             'observacion': d.observacion or '', 'imagen': url_imagen(d.imagen),
-            'idCategoria': d.categoria_id,
+            'idCategoria': d.categoria_id, 'atributos': d.atributos or {},
+            'fechaVencimiento': d.fecha_vencimiento.isoformat() if d.fecha_vencimiento else '', 'ficha': d.ficha,
         }, ensure_ascii=False)
 
     mis_solicitudes = list(_filtrar(
@@ -65,7 +67,8 @@ def dashboard_usuario(request):
             'idSolicitud': s.id, 'descripcion': s.descripcion,
             'categoria': s.categoria.nombre if s.categoria else '—', 'estado': s.estado,
             'fechaCreacion': s.fecha_creacion.date().isoformat(), 'observacion': s.observacion or '',
-            'idCategoria': s.categoria_id,
+            'idCategoria': s.categoria_id, 'atributos': s.atributos or {}, 'cantidad': s.cantidad,
+            'articulo': s.articulo, 'aceptaSimilar': s.acepta_similar, 'ficha': s.ficha,
         }, ensure_ascii=False)
 
     eventos = list(Evento.objects.filter(estado__in=('publicado', 'en_curso')).order_by('-id'))
@@ -105,10 +108,15 @@ def dashboard_usuario(request):
     stats = {'total_don': d['total'], 'don_pendientes': d['pend'], 'don_aprobadas': d['apro'],
              'total_sol': s['total'], 'sol_pendientes': s['pend'], 'sol_aprobadas': s['apro']}
 
+    categorias = list(Categoria.objects.order_by('nombre'))
+    campos_categoria = {c.id: {'donacion': atributos.esquema(c, 'donacion'),
+                               'solicitud': atributos.esquema(c, 'solicitud')} for c in categorias}
+
     return render(request, 'paneles/dashboard_usuario.html', {
+        'campos_categoria': campos_categoria,
         'usuario': usuario, 'primer_nombre': usuario.nombre.split(' ')[0], 'tab_activo': tab,
         'mis_donaciones': mis_donaciones, 'mis_solicitudes': mis_solicitudes,
-        'categorias': Categoria.objects.order_by('nombre'), 'eventos': eventos,
+        'categorias': categorias, 'eventos': eventos,
         'mis_visitas': mis_visitas, 'visita_activa': visita_activa, 'stats': stats,
         'mis_correcciones': CorreccionDatos.objects.filter(solicitante=usuario).order_by('-id'),
         'estados_filtro': ESTADOS_FILTRO, 'hoy': timezone.localdate(),

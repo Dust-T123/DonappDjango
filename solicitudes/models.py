@@ -3,6 +3,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from categorias import atributos
 from categorias.models import Categoria
 from core.utils import opciones
 from cuentas.models import Usuario
@@ -29,6 +30,8 @@ class Solicitud(models.Model):
     prioridad_verificada_en = models.DateTimeField(null=True, blank=True)
     cantidad = models.PositiveIntegerField(default=1, db_default=1)
     articulo = models.CharField(max_length=200, blank=True, default='', db_default='')
+    atributos = models.JSONField(null=True, blank=True)
+    acepta_similar = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         db_table = 'core_solicitud'
@@ -44,6 +47,13 @@ class Solicitud(models.Model):
     def save(self, *args, **kwargs):
         self.clean()
         super().save(*args, **kwargs)
+
+    @property
+    def ficha(self):
+        texto = atributos.resumen(self.atributos)
+        if self.acepta_similar:
+            texto = ' · '.join(filter(None, [texto, 'Acepta similar']))
+        return texto
 
     def __str__(self):
         return self.descripcion

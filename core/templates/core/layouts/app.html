@@ -27,8 +27,8 @@
     {% for message in messages %}
     <script>
         Swal.fire({
-            icon: "{{ message.tags }}" === "error" ? "error" : "success",
-            title: "{{ message.tags }}" === "error" ? "Error" : "¡Éxito!",
+            icon: "{{ message.tags }}" === "error" ? "error" : "{{ message.tags }}" === "warning" ? "warning" : "success",
+            title: "{{ message.tags }}" === "error" ? "Error" : "{{ message.tags }}" === "warning" ? "Atención" : "¡Éxito!",
             text: "{{ message|escapejs }}",
             confirmButtonColor: '#0B5AA6',
             confirmButtonText: 'ACEPTAR',

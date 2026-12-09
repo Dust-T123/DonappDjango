@@ -165,7 +165,7 @@
                             <td class="td-actions">
                                 <button type="button" data-json="{{ cli.json }}" onclick="abrirModalVerDonante(JSON.parse(this.dataset.json))" class="btn btn-sm btn-primary" title="Ver detalles"><i class="fa-solid fa-eye"></i></button>
                                 <button type="button" data-json="{{ cli.json }}" onclick="abrirModalEditarDonante(JSON.parse(this.dataset.json))" class="btn btn-sm btn-warning" title="Editar"><i class="fa-solid fa-pen"></i></button>
-                                <button type="button" data-json="{{ cli.json_hist }}" onclick="abrirModalHistorialDonante(JSON.parse(this.dataset.json))" class="btn btn-sm btn-success" title="Ver donaciones y solicitudes"><i class="fa-solid fa-list-check"></i></button> <button type="button" onclick="DonappCentro.bitacora({{ cli.id }})" class="btn btn-sm btn-info" title="Bit?cora"><i class="fa-solid fa-clock-rotate-left"></i></button>
+                                <button type="button" data-json="{{ cli.json_hist }}" onclick="abrirModalHistorialDonante(JSON.parse(this.dataset.json))" class="btn btn-sm btn-success" title="Ver donaciones y solicitudes"><i class="fa-solid fa-list-check"></i></button> <button type="button" onclick="DonappCentro.bitacora({{ cli.id }})" class="btn btn-sm btn-info" title="Bitácora"><i class="fa-solid fa-clock-rotate-left"></i></button>
                             </td>
                         </tr>
                         {% empty %}
@@ -566,6 +566,8 @@
 <script src="{% static 'assets/js/gestion_detalle.js' %}"></script>
 <script src="{% static 'assets/js/asistente_extra.js' %}"></script>
 <script src="{% static 'assets/js/validaciones.js' %}"></script>
+<script src="{% static 'assets/js/reportes_extra.js' %}"></script>
+<script src="{% static 'assets/js/gestion_stock.js' %}"></script>
 {% include 'paneles/partials/centro.html' %}
 {% endblock %}
 

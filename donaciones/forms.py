@@ -2,6 +2,7 @@
 
 from django import forms
 
+from categorias import atributos
 from categorias.models import Categoria
 
 
@@ -32,6 +33,12 @@ class DonacionForm(forms.Form):
     def clean(self):
         datos = super().clean()
         categoria = datos.get('idCategoria')
+        datos['atributos'] = None
+        if categoria is not None:
+            valores, error_atributos = atributos.leer(categoria, self.data, 'donacion')
+            if error_atributos:
+                self.add_error(None, error_atributos)
+            datos['atributos'] = valores or None
         if categoria is not None and 'fechaVencimiento' not in self.errors:
             from paneles.centro import stock
             error, apto, motivo = stock.validar_lote(categoria, datos.get('fechaVencimiento'))

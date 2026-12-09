@@ -6,7 +6,8 @@ from cuentas.models import Usuario
 
 
 PALABRAS_PERECEDERAS = ('aliment', 'comida', 'mercado', 'bebida', 'lacte', 'lácte', 'perecedero', 'fruta',
-                        'verdura', 'carne', 'granos', 'abarrote', 'medicin', 'droga')
+                        'verdura', 'carne', 'granos', 'abarrote', 'medicin', 'droga',
+                        'enlatad', 'aceite', 'leche', 'suplemento')
 
 
 class Categoria(models.Model):

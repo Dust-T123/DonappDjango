@@ -3,10 +3,12 @@
 import json
 
 from paneles.centro import stock
+from paneles.views.inventario import datos_lotes
 from django.db.models import Case, Count, IntegerField, Prefetch, Q, Sum, Value, When
 from django.utils import timezone
 
 from core.vistas import url_imagen
+from cuentas.models import Usuario
 from donaciones.models import Donacion, DonacionUsuario, ESTADOS_DONACION
 from eventos.models import ESTADOS_EVENTO, Evento
 from solicitudes.models import Solicitud
@@ -55,9 +57,10 @@ def datos_gestion(request):
     for d in donaciones:
         primero = d.registros[0] if d.registros else None
         d.donante_nombre = primero.donante.nombre if primero and primero.donante else None
+        d.id_donante = primero.donante_id if primero else None
         d.fecha = primero.fecha_creacion if primero else None
         d.json = json.dumps({
-            'idDonacion': d.id, 'descripcion': d.descripcion, 'estado': d.estado,
+            'idDonacion': d.id, 'descripcion': d.descripcion, 'estado': d.estado, 'idDonante': d.id_donante,
             'observacion': d.observacion or '', 'donante': d.donante_nombre,
             'categoria': d.categoria.nombre if d.categoria else None, 'stock': d.stock,
             'fechaCreacion': _iso(d.fecha), 'imagen': url_imagen(d.imagen),
@@ -97,7 +100,7 @@ def datos_gestion(request):
     solicitudes = list(solicitudes)
     for s in solicitudes:
         s.json = json.dumps({
-            'idSolicitud': s.id, 'descripcion': s.descripcion, 'estado': s.estado,
+            'idSolicitud': s.id, 'descripcion': s.descripcion, 'estado': s.estado, 'idSolicitante': s.solicitante_id,
             'observacion': s.observacion or '', 'solicitante': s.solicitante.nombre if s.solicitante else None,
             'prioridad': s.solicitante.prioridad if s.solicitante else None,
             # el JS del administrador usa estas dos claves
@@ -154,13 +157,15 @@ def datos_gestion(request):
 
     # Datos para los reportes PDF (los filtra el JS en el navegador)
     reporte_donaciones = [{
-        'idDonacion': d.id, 'descripcion': d.descripcion, 'categoria': d.categoria.nombre if d.categoria else '—',
+        'idDonacion': d.id, 'descripcion': ' — '.join(filter(None, [d.descripcion, d.ficha])),
+        'categoria': d.categoria.nombre if d.categoria else '—',
         'stock': d.stock, 'estado': d.estado, 'donante': d.donante_nombre or '—',
         'fechaCreacion': _iso(d.fecha) or None, 'observacion': d.observacion or '',
     } for d in Donacion.objects.select_related('categoria').prefetch_related(registros).order_by('-id')
         for d in [_con_primer_donante(d)]]
     reporte_solicitudes = [{
-        'idSolicitud': s.id, 'descripcion': s.descripcion, 'categoria': s.categoria.nombre if s.categoria else '—',
+        'idSolicitud': s.id, 'descripcion': ' — '.join(filter(None, [s.descripcion, s.ficha])),
+        'categoria': s.categoria.nombre if s.categoria else '—',
         'estado': s.estado, 'solicitante': s.solicitante.nombre if s.solicitante else '—',
         'fechaCreacion': s.fecha_creacion.date().isoformat(), 'observacion': s.observacion or '',
     } for s in Solicitud.objects.select_related('categoria', 'solicitante').order_by('-id')]
@@ -169,6 +174,8 @@ def datos_gestion(request):
         'donaciones': donaciones, 'solicitudes': solicitudes, 'eventos': eventos, 'visitas': visitas,
         'inventario': inventario, 'total_unidades_inventario': total_unidades, 'total_unidades_no_aptas': stock.unidades_no_aptas(),
         'reporte_donaciones': reporte_donaciones, 'reporte_solicitudes': reporte_solicitudes,
+        **datos_lotes(),
+        'reportes_extra': reportes_extra(request.user), 'lotes_no_aptos': stock.lotes_no_aptos(),
         'estados_gestion': _etiquetas(ESTADOS_DONACION), 'estados_evento': _etiquetas(ESTADOS_EVENTO),
         'estados_visita': _etiquetas(ESTADOS_VISITA),
         # La pestaña interna "Solicitudes" se abre sola cuando se está filtrando por solicitudes.
@@ -188,3 +195,38 @@ def _con_primer_donante(d):
     d.donante_nombre = primero.donante.nombre if primero and primero.donante else None
     d.fecha = primero.fecha_creacion if primero else None
     return d
+
+
+def reportes_extra(actor):
+    """Reportes tabulares adicionales: {clave: {titulo, columnas, filtro (índice de columna), filas}}."""
+    usuarios = Usuario.objects.all() if actor.rol == 'administrador' else Usuario.objects.filter(rol='donante')
+
+    def dia(f):
+        return f.strftime('%d/%m/%Y') if f else '—'
+
+    def reporte(titulo, columnas, filtro, filas):
+        return {'titulo': titulo, 'columnas': columnas, 'filtro': filtro, 'filas': filas}
+
+    return {
+        'usuarios': reporte('Usuarios', ['Nombre', 'Documento', 'Correo', 'Teléfono', 'Rol', 'Prioridad', 'Estado'], 4, [
+            [f'{u.nombre} {u.apellido}'.strip(), f'{u.tipo_documento} {u.num_documento}', u.email, u.telefono,
+             u.rol, (u.prioridad or 'sin asignar') if u.rol == 'donante' else 'no aplica', u.estado]
+            for u in usuarios.order_by('nombre', 'id')]),
+        'inventario': reporte('Inventario', ['Artículo', 'Categoría', 'Detalle', 'Unidades', 'Vence', 'Condición'], 5, [
+            [l.descripcion, l.categoria.nombre if l.categoria else '—', l.ficha or '—', l.stock, dia(l.fecha_vencimiento),
+             'No apto' if stock.razon_no_apto(l) else 'Apto']
+            for l in stock.lotes_aprobados().order_by('categoria__nombre', 'descripcion')]),
+        'visitas': reporte('Visitas domiciliarias', ['Persona', 'Dirección', 'Motivo', 'Solicitada', 'Estado', 'Prioridad'], 4, [
+            [v.usuario.nombre, v.direccion, v.motivo, dia(timezone.localtime(v.fecha_solicitud)), v.estado,
+             v.prioridad_resultante or '—']
+            for v in VisitaDomiciliaria.objects.select_related('usuario').order_by('-id')]),
+        'eventos': reporte('Eventos', ['Evento', 'Inicio', 'Fin', 'Lugar', 'Estado'], 4, [
+            [e.nombre, dia(e.fecha_inicio), dia(e.fecha_fin), e.lugar or '—', e.estado.replace('_', ' ')]
+            for e in Evento.objects.order_by('-fecha_inicio', '-id')]),
+        'demanda': reporte('Demanda sin cubrir', ['Solicitante', 'Categoría', 'Pedido', 'Detalle', 'Cantidad', 'Stock apto', 'Situación'], 6, [
+            [s.solicitante.nombre if s.solicitante else '—', s.categoria.nombre if s.categoria else '—',
+             s.articulo or s.descripcion, s.ficha or '—', s.cantidad, disponible,
+             'Lista para aprobar' if disponible >= s.cantidad else 'Falta stock']
+            for s in Solicitud.objects.filter(estado='pendiente').select_related('solicitante', 'categoria')
+            for disponible in [stock.disponible_para(s)]]),
+    }

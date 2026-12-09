@@ -41,6 +41,9 @@ function abrirModalEditarDonacion(d) {
     const prev = document.getElementById('prev_ed_don');
     prev.style.display = 'none';
     prev.src = '';
+    const fd = document.getElementById('formEditarDonacion');
+    fd.querySelector('[name="fechaVencimiento"]').value = d.fechaVencimiento || '';
+    window.DonappCampos.pintar(fd, d.atributos);
     abrirModal('modalEditarDonacion');
 }
 
@@ -63,6 +66,7 @@ function verDetalleDonacion(d) {
         <div class="detalle-box">
             <p><strong>Descripción:</strong> ${esc(d.descripcion)}</p>
             <p><strong>Categoría:</strong> ${esc(d.categoria || '—')}</p>
+            ${d.ficha ? `<p><strong>Detalles:</strong> ${esc(d.ficha)}</p>` : ''}
             <p><strong>Stock:</strong> ${d.stock}</p>
             <p><strong>Fecha:</strong> ${d.fechaCreacion ? d.fechaCreacion.substring(0,10) : '—'}</p>
             <p><strong>Estado:</strong> <span class="badge ${estadoClass[d.estado] || ''}">${esc(d.estado)}</span></p>
@@ -78,6 +82,11 @@ function abrirModalEditarSolicitud(s) {
     document.getElementById('es_id').value   = s.idSolicitud;
     document.getElementById('es_desc').value = s.descripcion;
     document.getElementById('es_cat').value  = s.idCategoria;
+    const fs = document.getElementById('formEditarSolicitud');
+    fs.querySelector('[name="cantidad"]').value = s.cantidad || 1;
+    fs.querySelector('[name="articulo"]').value = s.articulo || '';
+    fs.querySelector('[name="acepta_similar"]').checked = !!s.aceptaSimilar;
+    window.DonappCampos.pintar(fs, s.atributos);
     abrirModal('modalEditarSolicitud');
 }
 
@@ -98,6 +107,7 @@ function verDetalleSolicitud(s) {
         <div class="detalle-box">
             <p><strong>Descripción:</strong> ${esc(s.descripcion)}</p>
             <p><strong>Categoría:</strong> ${esc(s.categoria || '—')}</p>
+            ${s.ficha ? `<p><strong>Detalles:</strong> ${esc(s.ficha)}</p>` : ''}
             <p><strong>Fecha:</strong> ${s.fechaCreacion ? s.fechaCreacion.substring(0,10) : '—'}</p>
             <p><strong>Estado:</strong> <span class="badge ${estadoClass[s.estado] || ''}">${esc(s.estado)}</span></p>
         </div>
