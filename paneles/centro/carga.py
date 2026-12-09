@@ -11,6 +11,7 @@ import csv
 import io
 import re
 import secrets
+import threading
 import string
 from datetime import date, datetime
 
@@ -215,11 +216,21 @@ def _si(valor):
     return stock.normalizar(valor) in ('si', 's', '1', 'true', 'x', 'yes', 'y')
 
 
+_CACHE = threading.local()
+
+
+def _categorias():
+    """Categorías de la carga en curso: se leen una vez, no por fila (se renueva al crear categorías)."""
+    if getattr(_CACHE, 'lista', None) is None:
+        _CACHE.lista = list(Categoria.objects.all())
+    return _CACHE.lista
+
+
 def _categoria(nombre):
     n = stock.normalizar(nombre)
     if not n:
         raise ValueError('Falta la categoría.')
-    for c in Categoria.objects.all():
+    for c in _categorias():
         if stock.normalizar(c.nombre) == n:
             return c
     raise ValueError(f'La categoría «{nombre}» no existe: inclúyela en la hoja «categorias» o créala antes.')
@@ -266,6 +277,7 @@ def _fila_categoria(f, actor, ctx):
         raise ValueError(_primer_error(form))
     Categoria.objects.create(nombre=form.cleaned_data['nombre_categoria'], creado_por=actor,
                              requiere_vencimiento=_si(f.get('requiere_vencimiento')))
+    _CACHE.lista = None
     return 'Categoría creada.'
 
 
@@ -289,7 +301,7 @@ def _fila_usuario(f, actor, ctx):
     c = form.cleaned_data
     es_donante = rol == 'donante'
     Usuario.objects.create_user(
-        email=c['email'], password=clave, rol=rol, estado=c.get('estado') or 'activo', nombre=c['nombre'],
+        email=c['email'], password=None if ctx.get('simular') else clave, rol=rol, estado=c.get('estado') or 'activo', nombre=c['nombre'],
         apellido=c['apellido'], tipo_documento=c['tipoDocumento'], num_documento=c['numDocumento'],
         fecha_nacimiento=c['fechaNacimiento'], direccion=c['direccion'], telefono=c['telefono'],
         necesidad=(c['necesidad'] or None) if es_donante else None,
@@ -347,9 +359,12 @@ PROCESADORES = {'categorias': _fila_categoria, 'usuarios': _fila_usuario, 'stock
                 'donaciones': _fila_donacion, 'solicitudes': _fila_solicitud}
 
 
-def importar(hojas, actor, simular=True):
+def importar(hojas, actor, simular=True, progreso=None):
     """Procesa las hojas en orden de dependencia. Devuelve el informe completo."""
-    ctx = {'credenciales': [], 'solicitudes': []}
+    ctx = {'credenciales': [], 'solicitudes': [], 'simular': simular}
+    _CACHE.lista = None
+    total = sum(len(v) for k, v in hojas.items() if not k.startswith('?'))
+    hecho = 0
     informe = {'simulado': simular, 'hojas': [], 'credenciales': [], 'avisos': []}
     desconocidas = [k[1:] for k in hojas if k.startswith('?')]
     for d in desconocidas:
@@ -373,6 +388,9 @@ def importar(hojas, actor, simular=True):
                 except Exception as e:
                     hoja['errores'] += 1
                     mensaje, ok = f'Error inesperado: {e.__class__.__name__}', False
+                hecho += 1
+                if progreso and (hecho % 10 == 0 or hecho == total):
+                    progreso(hecho, total)
                 if len(hoja['detalle']) < 300:
                     hoja['detalle'].append({'fila': f['_fila'], 'ok': ok, 'mensaje': mensaje})
             informe['hojas'].append(hoja)

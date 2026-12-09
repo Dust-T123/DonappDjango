@@ -23,6 +23,7 @@ urlpatterns = [
     path('centro/automatizar/', views.centro.automatizar_ahora, name='centro_automatizar'),
     path('centro/analisis/', views.centro.analizar, name='centro_analisis'),
     path('centro/carga/', views.centro.cargar, name='centro_carga'),
+    path('centro/carga/estado/<str:trabajo>/', views.centro.carga_estado, name='centro_carga_estado'),
     path('centro/plantilla/', views.centro.plantilla, name='centro_plantilla'),
     path('centro/exportar/<str:tipo>/', views.centro.exportar, name='centro_exportar'),
 ]

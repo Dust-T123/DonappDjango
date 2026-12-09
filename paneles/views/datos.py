@@ -8,6 +8,7 @@ from django.db.models import Case, Count, IntegerField, Prefetch, Q, Sum, Value,
 from django.utils import timezone
 
 from core.vistas import url_imagen
+from paneles.paginacion import paginar
 from cuentas.models import Usuario
 from donaciones.models import Donacion, DonacionUsuario, ESTADOS_DONACION, MovimientoStock
 from eventos.models import ESTADOS_EVENTO, Evento
@@ -15,6 +16,7 @@ from solicitudes.models import Solicitud
 from visitas.models import ESTADOS_VISITA, VisitaDomiciliaria, VisitaObservacion
 
 
+LIMITE_REPORTE = 2000  # filas más recientes que viajan al navegador para los reportes PDF
 ORDEN_PRIORIDAD = {'urgente': 0, 'alta': 1, 'media': 2, 'baja': 3}
 
 
@@ -52,8 +54,9 @@ def datos_gestion(request):
         donaciones = donaciones.filter(estado=g['don_estado'])
     if _entero(g.get('don_cat')):
         donaciones = donaciones.filter(categoria_id=_entero(g['don_cat']))
-    donaciones = list(donaciones.distinct().order_by(
-        {'az': 'descripcion', 'za': '-descripcion'}.get(g.get('don_sort'), '-id')))
+    pagina_donaciones = paginar(request, donaciones.distinct().order_by(
+        {'az': 'descripcion', 'za': '-descripcion'}.get(g.get('don_sort'), '-id')), 'pag_don')
+    donaciones = list(pagina_donaciones)
     for d in donaciones:
         primero = d.registros[0] if d.registros else None
         d.donante_nombre = primero.donante.nombre if primero and primero.donante else None
@@ -97,7 +100,8 @@ def datos_gestion(request):
         solicitudes = solicitudes.annotate(_r=_rank_prioridad('solicitante__prioridad')).order_by('_r', '-id')
     else:
         solicitudes = solicitudes.order_by('descripcion' if g.get('sol_sort') == 'az' else '-id')
-    solicitudes = list(solicitudes)
+    pagina_solicitudes = paginar(request, solicitudes, 'pag_sol')
+    solicitudes = list(pagina_solicitudes)
     for s in solicitudes:
         s.json = json.dumps({
             'idSolicitud': s.id, 'descripcion': s.descripcion, 'estado': s.estado, 'idSolicitante': s.solicitante_id,
@@ -161,17 +165,18 @@ def datos_gestion(request):
         'categoria': d.categoria.nombre if d.categoria else '—',
         'stock': d.stock, 'estado': d.estado, 'donante': d.donante_nombre or '—',
         'fechaCreacion': _iso(d.fecha) or None, 'observacion': d.observacion or '',
-    } for d in Donacion.objects.select_related('categoria').prefetch_related(registros).order_by('-id')
+    } for d in Donacion.objects.select_related('categoria').prefetch_related(registros).order_by('-id')[:LIMITE_REPORTE]
         for d in [_con_primer_donante(d)]]
     reporte_solicitudes = [{
         'idSolicitud': s.id, 'descripcion': ' — '.join(filter(None, [s.descripcion, s.ficha])),
         'categoria': s.categoria.nombre if s.categoria else '—',
         'estado': s.estado, 'solicitante': s.solicitante.nombre if s.solicitante else '—',
         'fechaCreacion': s.fecha_creacion.date().isoformat(), 'observacion': s.observacion or '',
-    } for s in Solicitud.objects.select_related('categoria', 'solicitante').order_by('-id')]
+    } for s in Solicitud.objects.select_related('categoria', 'solicitante').order_by('-id')[:LIMITE_REPORTE]]
 
     return {
-        'donaciones': donaciones, 'solicitudes': solicitudes, 'eventos': eventos, 'visitas': visitas,
+        'donaciones': donaciones, 'solicitudes': solicitudes,
+        'pagina_donaciones': pagina_donaciones, 'pagina_solicitudes': pagina_solicitudes, 'eventos': eventos, 'visitas': visitas,
         'inventario': inventario, 'total_unidades_inventario': total_unidades, 'total_unidades_no_aptas': stock.unidades_no_aptas(),
         'reporte_donaciones': reporte_donaciones, 'reporte_solicitudes': reporte_solicitudes,
         **datos_lotes(),

@@ -48,7 +48,8 @@
                         <tr><td colspan="9" class="empty-row">No se encontraron donaciones.</td></tr>
                         {% endfor %}
                     </tbody>
-                </table></div></div>
+                </table></div>
+{% include 'paneles/partials/paginador.html' with pagina=pagina_donaciones clave='pag_don' ancla='donapp' %}</div>
             </div>
 
             <div id="sol-panel" class="inner-panel" {% if not ver_sol %}style="display:none"{% endif %}>
@@ -96,7 +97,8 @@
                         <tr><td colspan="9" class="empty-row">No se encontraron solicitudes.</td></tr>
                         {% endfor %}
                     </tbody>
-                </table></div></div>
+                </table></div>
+{% include 'paneles/partials/paginador.html' with pagina=pagina_solicitudes clave='pag_sol' ancla='donapp' %}</div>
             </div>
         </div>
 

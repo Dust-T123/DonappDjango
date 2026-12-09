@@ -169,3 +169,13 @@ DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='Donapp <no-reply@donapp.
 # Archivos privados (p. ej. documentos de identidad de las solicitudes de corrección).
 # Fuera de MEDIA_ROOT para que nunca se sirvan públicamente.
 PRIVATE_MEDIA_ROOT = BASE_DIR / 'storage_privado'
+
+# Endurecimiento para producción: se activa con HTTPS=True en el entorno (por defecto, desarrollo sin cambios).
+if env.bool('HTTPS', default=False):
+    SECURE_SSL_REDIRECT = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
