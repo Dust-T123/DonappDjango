@@ -803,8 +803,11 @@ class CargaTests(Base):
         luis = Usuario.objects.get(email='luis@x.co')
         self.assertEqual((luis.prioridad, luis.prioridad_verificada_en, luis.rol), ('urgente', None, 'donante'))
         self.assertTrue(Usuario.objects.filter(num_documento='AB123456').exists())
-        self.assertEqual(len(r['credenciales']), 2)
-        self.assertTrue(Usuario.objects.get(email='eva@x.co').check_password(r['credenciales'][1]['password']))
+        from django.core import mail
+        self.assertEqual((r['correos_enviados'], r['correos_fallidos'], r['credenciales']), (2, 0, []))
+        mensaje = next(m for m in mail.outbox if m.to == ['eva@x.co'])
+        clave = next(l.split(': ', 1)[1] for l in mensaje.body.splitlines() if l.startswith('Contraseña temporal'))
+        self.assertTrue(Usuario.objects.get(email='eva@x.co').check_password(clave))
         self.assertIn('DECLARADA', r['hojas'][0]['detalle'][0]['mensaje'])
 
     def test_asistente_no_importa_personal_pero_el_administrador_si(self):
