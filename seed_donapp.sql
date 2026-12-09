@@ -7,7 +7,8 @@ SET client_encoding = 'UTF8';
 BEGIN;
 
 TRUNCATE core_correcciondatos, core_visitaobservacion, core_visitadomiciliaria,
-         core_donacionusuario, core_solicitud, core_donacion, core_evento,
+         core_donacionusuario, core_asignacionstock, core_movimientostock,
+         core_bitacora, core_notificacion, core_solicitud, core_donacion, core_evento,
          core_categoria, core_usuario RESTART IDENTITY CASCADE;
 
 -- ============ USUARIOS ============
@@ -16,20 +17,23 @@ TRUNCATE core_correcciondatos, core_visitaobservacion, core_visitadomiciliaria,
 --                     asistente@correo.com -> contrasena "asistente"
 INSERT INTO core_usuario
  (id, password, last_login, is_superuser, nombre, apellido, tipo_documento, num_documento,
-  fecha_nacimiento, direccion, email, telefono, necesidad, prioridad, observacion_visita, estado, rol)
+  fecha_nacimiento, direccion, email, telefono, necesidad, prioridad, prioridad_verificada_en,
+  observacion_visita, estado, rol)
 VALUES
  (1, 'bcrypt$$2b$12$uaAk0qtwFlDTiU.5eQmHY..jY2pfZbEQAo0A8dxFYVDxRKuf64eaO', NULL, true,
-  'Emily', 'Santana', 'CC', '1016834260', '2006-12-20', 'Ciudad Bolivar',
-  'emisantvega@gmail.com', '3202006777', NULL, NULL, NULL, 'activo', 'administrador'),
+  'Emily', 'Santana', 'CC', '1016834260', '2006-12-20', 'Calle 70 Sur # 73-45, Ciudad Bolívar, Bogotá',
+  'emisantvega@gmail.com', '3202006777', NULL, NULL, NULL, NULL, 'activo', 'administrador'),
  (2, 'bcrypt$$2b$10$kRS/B6yhX/rOiXB4D81sCeYMBG7nGB8u9TCotUWX32k/VO3mA49qq', NULL, true,
-  'DuvanT', '', 'TI', '1023381752', '2008-10-16', 'Lisboa',
-  'duvantimote16@gmail.com', '3213669365', NULL, NULL, NULL, 'activo', 'administrador'),
+  'Duvan', 'Timote', 'CC', '1023381752', '2008-10-16', 'Carrera 119 # 132-20, Barrio Lisboa, Bogotá',
+  'duvantimote16@gmail.com', '3213669365', NULL, NULL, NULL, NULL, 'activo', 'administrador'),
  (3, 'pbkdf2_sha256$1200000$WjxAl3AgCeOKecj0vuPE0S$qnlkfWlYtcuMTpvwAS4RvvQ3hmCSStH0zMUyekGkQ9w=', NULL, false,
-  'Pepito Perez', '', 'CC', '1234567890', '1995-05-10', 'Calle Falsa 123',
-  'pepito@correo.com', '300123', 'Busco apoyo alimentario', NULL, NULL, 'activo', 'donante'),
+  'Pepito', 'Pérez Rodríguez', 'CC', '1012345678', '1995-05-10', 'Calle 75 Sur # 73-20, Sierra Morena, Bogotá',
+  'pepito@correo.com', '3001234567', 'Apoyo alimentario y un teléfono para buscar empleo', 'media', '2026-11-20 10:00:00-05',
+  'Hogar de cuatro personas con ingresos inestables; se confirma la necesidad reportada.', 'activo', 'donante'),
  (4, 'pbkdf2_sha256$1200000$WGd71M88437WprQetlW8oj$E3ilYhmCQsviBUt2IwohnIonQcK14whV50Uqv4MtZZg=', NULL, false,
-  'Asistente', '', 'CC', '12345677655', '1995-05-11', 'Calle Falsa 1231',
-  'asistente@correo.com', '300122233', NULL, NULL, NULL, 'activo', 'asistente');
+  'Laura', 'Gómez Rojas', 'CC', '1019876543', '1995-05-11', 'Transversal 73 H Bis # 75B-10 Sur, Bogotá',
+  'asistente@correo.com', '3105558214', NULL, NULL, NULL, NULL, 'activo', 'asistente');
+-- La prioridad y la necesidad solo aplican a donantes/solicitantes; en el personal quedan vacías a propósito.
 
 -- ============ CATEGORIAS ============
 INSERT INTO core_categoria (id, nombre, creado_por_id) VALUES
@@ -53,38 +57,51 @@ INSERT INTO core_categoria (id, nombre, creado_por_id) VALUES
 INSERT INTO core_evento
  (id, nombre, contenido, imagen, fecha_publicacion, fecha_inicio, fecha_fin, lugar, estado)
 VALUES
- (1,'Entrega de Mercados','Jornada de entrega de mercados a familias beneficiarias',NULL,
-  '2026-01-20','2026-02-03','2026-02-03',
-  'Transversal 73 H Bis #75B 46 Sur, Barrio Sierra Morena V Sector','publicado'),
- (2,'Entrega de Celulares','Jornada de entrega de dispositivos móviles donados',NULL,
-  NULL,'2026-03-01','2026-03-02',
-  'Transversal 73 H Bis #75B 46 Sur, Barrio Sierra Morena V Sector','borrador');
+ (1,'Entrega de Mercados','Jornada de entrega de mercados a familias beneficiarias registradas.',NULL,
+  '2026-01-20','2026-02-03','2026-02-03','Transversal 73 H Bis #75B 46 Sur, Barrio Sierra Morena V Sector','finalizado'),
+ (2,'Entrega de Celulares','Jornada de entrega de dispositivos móviles donados a solicitantes aprobados.',NULL,
+  '2026-02-16','2026-03-01','2026-03-02','Transversal 73 H Bis #75B 46 Sur, Barrio Sierra Morena V Sector','finalizado'),
+ (3,'Jornada Navideña Solidaria','Recolección y entrega de mercados, ropa y juguetes para las familias de la comunidad.',NULL,
+  '2026-12-01','2026-12-19','2026-12-20','Transversal 73 H Bis #75B 46 Sur, Barrio Sierra Morena V Sector','publicado');
 
 -- ============ DONACIONES ============
+-- stock = unidades que quedan disponibles (ya descontadas las reservadas).
 INSERT INTO core_donacion
- (id, descripcion, imagen, estado, fecha_creacion, observacion, stock, categoria_id)
+ (id, descripcion, imagen, estado, fecha_creacion, observacion, stock, categoria_id, fecha_vencimiento, atributos)
 VALUES
- (1,'Un kilo de azúcar marca blanca',NULL,'pendiente','2025-06-20 00:00:00',NULL,1,1),
- (2,'Un celular Motorola azul en buen estado',NULL,'pendiente','2025-06-20 00:00:00',NULL,1,33);
+ (1,'Azúcar blanca de un kilo',NULL,'aprobada','2026-11-05 09:00:00-05','Empaque sellado y en buen estado.',9,1,
+  '2027-08-30',NULL),
+ (2,'Celular Motorola azul',NULL,'aprobada','2026-11-06 10:30:00-05','Probado: enciende, carga y recibe llamadas.',1,33,
+  NULL,'{"condicion": "Usado en buen estado", "tiempo_uso": "De 1 a 3 años"}');
 
 INSERT INTO core_donacionusuario (id, fecha_creacion, donante_id, donacion_id) VALUES
- (1,'2026-01-01',3,1),
- (2,'2026-02-02',3,2);
+ (1,'2026-11-05',3,1),
+ (2,'2026-11-06',3,2);
 
 -- ============ SOLICITUDES ============
 INSERT INTO core_solicitud
- (id, descripcion, estado, fecha_creacion, observacion, solicitante_id, categoria_id, gestor_id)
+ (id, descripcion, estado, fecha_creacion, observacion, solicitante_id, categoria_id, gestor_id,
+  cantidad, articulo, prioridad_verificada_en)
 VALUES
- (1,'Solicito comida','aprobada','2026-11-12 07:38:22','Ninguna',3,1,1),
- (2,'Solicito un celular','aprobada','2026-11-12 07:38:22','Ninguna',3,33,2);
+ (1,'Azúcar para el mercado del hogar','aprobada','2026-11-22 08:00:00-05','Retirar en la sede de la fundación.',
+  3,1,1,1,'Azúcar blanca de un kilo','2026-11-20 10:00:00-05'),
+ (2,'Celular para buscar empleo','pendiente','2026-12-02 11:15:00-05','En revisión por el equipo.',
+  3,33,4,1,'Celular Motorola azul','2026-11-20 10:00:00-05');
+
+INSERT INTO core_asignacionstock (id, solicitud_id, donacion_id, cantidad, estado, fecha) VALUES
+ (1,1,1,1,'reservada','2026-11-22 09:00:00-05');
 
 -- ============ VISITA DOMICILIARIA ============
 INSERT INTO core_visitadomiciliaria
  (id, usuario_id, gestor_id, direccion, motivo, fecha_preferida, estado, observacion,
-  fecha_solicitud, fecha_resolucion)
+  fecha_solicitud, fecha_resolucion, prioridad_resultante)
 VALUES
- (1,3,NULL,'Calle Falsa 123','Verificar necesidad de alimentos reportada','2026-02-10',
-  'pendiente',NULL,'2026-11-12 07:38:22',NULL);
+ (1,3,4,'Calle 75 Sur # 73-20, Sierra Morena, Bogotá','Verificar la necesidad de apoyo alimentario reportada',
+  '2026-11-20','realizada','Visita cumplida; se asigna prioridad media.',
+  '2026-11-12 07:38:22-05','2026-11-20 10:00:00-05','media');
+
+INSERT INTO core_visitaobservacion (id, visita_id, usuario_id, texto, fecha) VALUES
+ (1,1,4,'Hogar de cuatro personas con ingresos inestables; se confirma la necesidad reportada.','2026-11-20 10:00:00-05');
 
 -- ============ Reiniciar secuencias de ids ============
 SELECT setval(pg_get_serial_sequence('core_usuario','id'), (SELECT max(id) FROM core_usuario));
@@ -94,5 +111,7 @@ SELECT setval(pg_get_serial_sequence('core_donacion','id'), (SELECT max(id) FROM
 SELECT setval(pg_get_serial_sequence('core_donacionusuario','id'), (SELECT max(id) FROM core_donacionusuario));
 SELECT setval(pg_get_serial_sequence('core_solicitud','id'), (SELECT max(id) FROM core_solicitud));
 SELECT setval(pg_get_serial_sequence('core_visitadomiciliaria','id'), (SELECT max(id) FROM core_visitadomiciliaria));
+SELECT setval(pg_get_serial_sequence('core_visitaobservacion','id'), (SELECT max(id) FROM core_visitaobservacion));
+SELECT setval(pg_get_serial_sequence('core_asignacionstock','id'), (SELECT max(id) FROM core_asignacionstock));
 
 COMMIT;

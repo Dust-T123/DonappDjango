@@ -6,7 +6,7 @@ from django.views.decorators.http import require_POST
 
 from core.forms import EstadoGestionForm
 from core.notificaciones import notificar_estado
-from core.utils import ESTADO_CANCELADO
+from core.utils import ESTADOS_FINALES
 from core.vistas import a_panel, primer_error
 from cuentas.decorators import rol_requerido
 from cuentas.utils import volver_al_panel
@@ -30,13 +30,15 @@ def solicitud_crear(request):
         messages.error(request, 'Ya tienes 5 solicitudes pendientes. Espera a que el equipo las resuelva o cancela alguna antes de pedir más.')
         return a_panel('dashboard_usuario', 'solicitudes')
     for prev in pendientes.filter(categoria=c['idCategoria']):
-        if (c.get('articulo') and stock.normalizar(prev.articulo) == stock.normalizar(c['articulo'])) \
-                or stock.normalizar(prev.descripcion) == stock.normalizar(c['descripcion']):
+        mismo = (c.get('articulo') and stock.normalizar(prev.articulo) == stock.normalizar(c['articulo'])) \
+            or stock.normalizar(prev.descripcion) == stock.normalizar(c['descripcion'])
+        if mismo and (prev.atributos or None) == c['atributos']:
             messages.error(request, 'Ya tienes una solicitud pendiente de ese mismo artículo. Cancélala o espera su respuesta.')
             return a_panel('dashboard_usuario', 'solicitudes')
     solicitud = Solicitud.objects.create(
         descripcion=c['descripcion'], estado='pendiente', solicitante=request.user,
-        categoria=c['idCategoria'], cantidad=c.get('cantidad') or 1, articulo=c.get('articulo') or '')
+        categoria=c['idCategoria'], cantidad=c.get('cantidad') or 1, articulo=c.get('articulo') or '',
+        atributos=c['atributos'], acepta_similar=c['acepta_similar'])
     avisos.nueva_solicitud(solicitud)
     visita = automatizacion.crear_visita_verificacion(request.user, solicitud)
     disponible = stock.disponible_para(solicitud)
@@ -65,6 +67,8 @@ def solicitud_editar(request, pk):
     solicitud.categoria = form.cleaned_data['idCategoria']
     solicitud.cantidad = form.cleaned_data.get('cantidad') or 1
     solicitud.articulo = form.cleaned_data.get('articulo') or ''
+    solicitud.atributos = form.cleaned_data['atributos']
+    solicitud.acepta_similar = form.cleaned_data['acepta_similar']
     solicitud.save()
     messages.success(request, 'Solicitud actualizada correctamente.')
     return a_panel('dashboard_usuario', 'solicitudes')
@@ -92,8 +96,8 @@ def solicitud_estado(request, pk):
     if not form.is_valid():
         messages.error(request, primer_error(form))
         return volver_al_panel(request, 'donapp')
-    if solicitud.estado == ESTADO_CANCELADO:
-        messages.error(request, 'Esta solicitud está cancelada y queda como constancia en el historial; '
+    if solicitud.estado in ESTADOS_FINALES:
+        messages.error(request, f'Esta solicitud está {solicitud.estado} y queda como constancia en el historial; '
                                 'no se puede modificar su estado.')
         return volver_al_panel(request, 'donapp')
     nuevo, observacion = form.cleaned_data['estado'], form.cleaned_data['observacion'] or None

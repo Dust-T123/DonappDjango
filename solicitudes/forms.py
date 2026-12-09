@@ -2,6 +2,7 @@
 
 from django import forms
 
+from categorias import atributos
 from categorias.models import Categoria
 
 
@@ -23,6 +24,18 @@ class SolicitudForm(forms.Form):
                         'invalid': 'La cantidad debe ser un número.'},
     )
     articulo = forms.CharField(required=False, max_length=200)
+    acepta_similar = forms.BooleanField(required=False)
+
+    def clean(self):
+        datos = super().clean()
+        datos['atributos'] = None
+        categoria = datos.get('idCategoria')
+        if categoria is not None:
+            valores, error = atributos.leer(categoria, self.data, 'solicitud')
+            if error:
+                self.add_error(None, error)
+            datos['atributos'] = valores or None
+        return datos
 
     def clean_cantidad(self):
         return self.cleaned_data.get('cantidad') or 1

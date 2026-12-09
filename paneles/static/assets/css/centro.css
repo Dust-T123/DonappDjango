@@ -1,5 +1,5 @@
 /* Centro Donapp — panel flotante de decisiones, avisos y gestión (los tres roles). */
-#centro-fab{position:fixed;right:18px;bottom:18px;z-index:900;display:flex;align-items:center;gap:8px;padding:12px 18px;border:0;border-radius:999px;
+#centro-fab{position:fixed;right:16px;bottom:74px;z-index:900;display:flex;align-items:center;gap:8px;padding:12px 18px;border:0;border-radius:999px;
   background:linear-gradient(180deg,var(--ds-btn-top,#3A74FF),var(--ds-btn-bot,#1747D6));color:var(--ds-on-btn,#fff);font:600 .95rem var(--ds-font,system-ui);cursor:pointer;
   box-shadow:var(--ds-shadow-2,0 10px 30px -12px rgba(18,65,196,.4));}
 #centro-fab:focus-visible{outline:3px solid var(--ds-focus,#1F5FFF);outline-offset:3px}
@@ -57,7 +57,7 @@
 #centro-modal{position:fixed;inset:0;z-index:1000;background:rgba(7,13,36,.55);display:grid;place-items:center;padding:14px}
 .centro-modal-box{position:relative;width:min(680px,100%);max-height:88vh;overflow:auto;padding:20px;border-radius:var(--ds-r-lg,18px);background:var(--ds-surface,#fff);color:var(--ds-ink,#0A1128)}
 .centro-modal-box>.centro-x{position:absolute;top:10px;right:10px}
-.centro-toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:1100;display:flex;gap:10px;align-items:center;max-width:min(560px,92vw);padding:12px 16px;border-radius:12px;background:var(--ds-navy,#0C1736);color:#fff;box-shadow:var(--ds-shadow-3,0 20px 50px rgba(0,0,0,.4));transition:opacity .4s}
+.centro-toast{position:fixed;left:50%;bottom:140px;transform:translateX(-50%);z-index:1100;display:flex;gap:10px;align-items:center;max-width:min(560px,92vw);padding:12px 16px;border-radius:12px;background:var(--ds-navy,#0C1736);color:#fff;box-shadow:var(--ds-shadow-3,0 20px 50px rgba(0,0,0,.4));transition:opacity .4s}
 .centro-toast.out{opacity:0}.centro-toast.centro-critico{background:var(--ds-bad,#C42B3B)}
 /* Prioridad y stock en las tablas del personal */
 .badge.prio-sin-verificar{opacity:.75;border:1px dashed currentColor;background:transparent}

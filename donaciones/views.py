@@ -7,7 +7,7 @@ from django.views.decorators.http import require_POST
 
 from core.forms import EstadoGestionForm
 from core.notificaciones import notificar_estado
-from core.utils import ESTADO_CANCELADO
+from core.utils import ESTADOS_FINALES
 from core.vistas import a_panel, primer_error
 from cuentas.decorators import rol_requerido
 from cuentas.utils import volver_al_panel
@@ -27,7 +27,8 @@ def donacion_crear(request):
     with transaction.atomic():
         donacion = Donacion.objects.create(
             descripcion=c['descripcion'], imagen=c['imagen'] or None, estado='pendiente',
-            stock=c['stock'], categoria=c['idCategoria'], fecha_vencimiento=c.get('fechaVencimiento'))
+            stock=c['stock'], categoria=c['idCategoria'], fecha_vencimiento=c.get('fechaVencimiento'),
+            atributos=c['atributos'])
         DonacionUsuario.objects.create(donante=request.user, donacion=donacion)
     avisos.nueva_donacion(donacion, request.user)
     messages.success(request, '¡Donación registrada! Queda pendiente de revisión.')
@@ -47,6 +48,7 @@ def donacion_editar(request, pk):
     c = form.cleaned_data
     donacion.descripcion, donacion.categoria, donacion.stock = c['descripcion'], c['idCategoria'], c['stock']
     donacion.fecha_vencimiento = c.get('fechaVencimiento')
+    donacion.atributos = c['atributos']
     if c['imagen']:
         donacion.imagen = c['imagen']
     donacion.save()
@@ -76,8 +78,8 @@ def donacion_estado(request, pk):
     if not form.is_valid():
         messages.error(request, primer_error(form))
         return volver_al_panel(request, 'donapp')
-    if donacion.estado == ESTADO_CANCELADO:
-        messages.error(request, 'Esta donación está cancelada y queda como constancia en el historial; '
+    if donacion.estado in ESTADOS_FINALES:
+        messages.error(request, f'Esta donación está {donacion.estado} y queda como constancia en el historial; '
                                 'no se puede modificar su estado.')
         return volver_al_panel(request, 'donapp')
     from datetime import datetime

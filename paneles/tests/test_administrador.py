@@ -77,7 +77,7 @@ class PanelAdministradorTests(TestCase):
 
     # ── acciones compartidas (misma lógica que el asistente) ──
     def test_acciones_compartidas_vuelven_al_panel_del_administrador(self):
-        d = Donacion.objects.create(descripcion='Mesa', categoria=self.cat)
+        d = Donacion.objects.create(descripcion='Mesa', categoria=self.cat, stock=1)
         DonacionUsuario.objects.create(donante=self.ana, donacion=d)
         r = self.post('adm_donacion_estado', d.id, estado='aprobada', observacion='ok')
         self.assertEqual(r.status_code, 302)
@@ -309,7 +309,7 @@ class PanelAdministradorTests(TestCase):
 
     # ── eliminaciones ──
     def test_categoria_con_registros_no_se_elimina(self):
-        Donacion.objects.create(descripcion='Mesa', categoria=self.cat)
+        Donacion.objects.create(descripcion='Mesa', categoria=self.cat, stock=1)
         self.post('adm_categoria_eliminar', self.cat.id)
         self.assertTrue(Categoria.objects.filter(pk=self.cat.pk).exists())
         self.assertTrue(Donacion.objects.get().categoria_id == self.cat.id)

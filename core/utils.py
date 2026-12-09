@@ -25,3 +25,7 @@ def fecha_hace_anios(anios, desde=None):
 
 # Una donación o solicitud cancelada queda en el historial como constancia: no se reabre.
 ESTADO_CANCELADO = 'cancelada'
+
+# Una vez en uno de estos estados el registro es histórico: ya no se puede modificar.
+ESTADOS_FINALES = ('rechazada', 'completada', 'cancelada')
+ESTADOS_FINALES_EVENTO = ('finalizado', 'cancelado')

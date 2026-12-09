@@ -1,12 +1,17 @@
 from django.urls import path
 
 from . import views
+from .views import inventario
 
 urlpatterns = [
     path('administrador/dashboard/', views.dashboard_administrador, name='dashboard_administrador'),
     path('asistente/dashboard/', views.dashboard_asistente, name='dashboard_asistente'),
     path('asistente/donantes/<int:pk>/historial/', views.donante_historial, name='asis_donante_historial'),
     path('usuario/dashboard/', views.dashboard_usuario, name='dashboard_usuario'),
+    # Gestión de stock
+    path('stock/masivo/<str:accion>/', inventario.stock_masivo, name='stock_masivo'),
+    path('stock/agregar/', inventario.stock_agregar, name='stock_agregar'),
+    path('stock/<int:pk>/<str:accion>/', inventario.stock_accion, name='stock_accion'),
     # Centro Donapp
     path('centro/resumen/', views.centro.resumen, name='centro_resumen'),
     path('centro/leer/', views.centro.leer, name='centro_leer'),

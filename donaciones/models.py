@@ -3,6 +3,7 @@
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from categorias import atributos
 from categorias.models import Categoria
 from core.utils import opciones
 from cuentas.models import Usuario
@@ -24,6 +25,8 @@ class Donacion(models.Model):
     fecha_vencimiento = models.DateField(null=True, blank=True)
     apto = models.BooleanField(default=True, db_default=True)
     motivo_no_apto = models.CharField(max_length=200, null=True, blank=True)
+    # Datos propios de la categoría (talla, estado, tiempo de uso...). Ver categorias/atributos.py
+    atributos = models.JSONField(null=True, blank=True)
 
     class Meta:
         db_table = 'core_donacion'
@@ -37,6 +40,10 @@ class Donacion(models.Model):
 
     def __str__(self):
         return self.descripcion
+
+    @property
+    def ficha(self):
+        return atributos.resumen(self.atributos)
 
 
 class DonacionUsuario(models.Model):
@@ -73,3 +80,21 @@ class AsignacionStock(models.Model):
     class Meta:
         db_table = 'core_asignacionstock'
         verbose_name_plural = 'asignaciones de stock'
+
+
+class MovimientoStock(models.Model):
+    """Constancia de cada cambio hecho a mano en el inventario. No se edita ni se borra."""
+    donacion = models.ForeignKey(Donacion, null=True, blank=True, on_delete=models.SET_NULL, related_name='movimientos')
+    articulo = models.CharField(max_length=200)
+    autor = models.ForeignKey(Usuario, null=True, blank=True, on_delete=models.SET_NULL, related_name='movimientos_stock')
+    accion = models.CharField(max_length=20)
+    motivo = models.CharField(max_length=200)
+    detalle = models.CharField(max_length=300, blank=True, default='')
+    unidades_antes = models.PositiveIntegerField(default=0)
+    unidades_despues = models.PositiveIntegerField(default=0)
+    fecha = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'core_movimientostock'
+        ordering = ['-id']
+        verbose_name_plural = 'movimientos de stock'

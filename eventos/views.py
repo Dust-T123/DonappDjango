@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.utils import ESTADOS_FINALES_EVENTO
 from core.vistas import a_panel, primer_error
 from cuentas.decorators import rol_requerido
 from cuentas.utils import PANEL_ADMIN, volver_al_panel
@@ -34,6 +35,9 @@ def evento_crear(request):
 def evento_editar(request, pk):
     from paneles.centro import decisiones
     evento = get_object_or_404(Evento, pk=pk)
+    if evento.estado in ESTADOS_FINALES_EVENTO:
+        messages.error(request, f'Este evento está {evento.estado} y queda como constancia: ya no se puede modificar.')
+        return volver_al_panel(request, 'eventos')
     form = EventoForm(request.POST, request.FILES, nuevo=False)
     if not form.is_valid():
         messages.error(request, primer_error(form))
@@ -54,6 +58,9 @@ def evento_editar(request, pk):
 def evento_estado(request, pk):
     from paneles.centro import decisiones
     evento = get_object_or_404(Evento, pk=pk)
+    if evento.estado in ESTADOS_FINALES_EVENTO:
+        messages.error(request, f'Este evento está {evento.estado} y queda como constancia: ya no se puede modificar.')
+        return volver_al_panel(request, 'eventos')
     form = EstadoEventoForm(request.POST)
     if not form.is_valid():
         messages.error(request, primer_error(form))

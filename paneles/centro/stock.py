@@ -18,6 +18,7 @@ from django.db import transaction
 from django.db.models import Q, Sum
 from django.utils import timezone
 
+from categorias import atributos
 from donaciones.models import AsignacionStock, Donacion
 from solicitudes.models import Solicitud
 
@@ -59,15 +60,33 @@ def palabras(texto):
     return {_raiz(p) for p in normalizar(texto).split() if len(p) >= 4 and p not in PALABRAS_VACIAS}
 
 
-def coincide(lote, solicitud):
-    """¿El lote corresponde al artículo que pide la solicitud?
-
-    Si el solicitante eligió un artículo del stock, debe llamarse igual. Si escribió texto
-    libre, basta con compartir una palabra significativa con la descripción del lote.
-    """
+def _mismo_articulo(lote, solicitud):
     if solicitud.articulo:
         return normalizar(solicitud.articulo) == normalizar(lote.descripcion)
     return bool(palabras(solicitud.descripcion) & palabras(lote.descripcion))
+
+
+def compatibilidad(lote, solicitud):
+    """(nivel, orden): 'exacta', 'similar' o None según el artículo y la talla/tamaño."""
+    nivel, orden = atributos.comparar(solicitud.categoria, solicitud.atributos, lote.atributos)
+    if nivel is None:
+        return None, 0
+    # Con talla indicada, dentro de la categoría manda la talla; el texto solo ordena.
+    por_talla = bool((solicitud.atributos or {}).get('talla') and (lote.atributos or {}).get('talla'))
+    if _mismo_articulo(lote, solicitud):
+        return nivel, orden
+    pedido = palabras(f'{solicitud.articulo} {solicitud.descripcion}')
+    if pedido & palabras(lote.descripcion):
+        return 'similar', max(orden, 4)
+    if por_talla and not solicitud.articulo:
+        return 'similar', max(orden, 5)
+    return None, 0
+
+
+def coincide(lote, solicitud):
+    """¿Se le puede entregar este lote? Lo similar solo cuenta si la persona lo aceptó."""
+    nivel, _ = compatibilidad(lote, solicitud)
+    return nivel == 'exacta' or (nivel == 'similar' and solicitud.acepta_similar)
 
 
 # ── Aptitud ──────────────────────────────────────────────────────────────────
@@ -128,7 +147,17 @@ def lotes_para(solicitud, aptos=None):
         return []
     if aptos is None:
         aptos = lotes_aptos(solicitud.categoria_id)
-    return [l for l in aptos if l.categoria_id == solicitud.categoria_id and coincide(l, solicitud)]
+    salida = [l for l in aptos if l.categoria_id == solicitud.categoria_id and coincide(l, solicitud)]
+    return sorted(salida, key=lambda l: compatibilidad(l, solicitud)[1])   # lo exacto primero
+
+
+def exactas_para(solicitud, aptos=None):
+    return sum(l.stock for l in lotes_para(solicitud, aptos) if compatibilidad(l, solicitud)[0] == 'exacta')
+
+
+def parecidos_para(solicitud, aptos):
+    return [l for l in aptos if l.categoria_id == solicitud.categoria_id
+            and compatibilidad(l, solicitud)[0] == 'similar']
 
 
 def disponible_para(solicitud, aptos=None):

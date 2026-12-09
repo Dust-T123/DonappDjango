@@ -148,7 +148,7 @@ def donante_editar(request, pk):
         donante.prioridad_verificada_en = None
         decisiones.anotar(
             donante, request.user, 'prioridad',
-            f'Prioridad cambiada a mano por {request.user.nombre} ({nueva_prioridad or "sin prioridad"}): queda sin verificar hasta la pr?xima visita.'
+            f'Prioridad cambiada a mano por {request.user.nombre} ({nueva_prioridad or "sin prioridad"}): queda sin verificar hasta la próxima visita.'
         )
     donante.observacion_visita = c['observacion_visita'] or None
     if c['password']:

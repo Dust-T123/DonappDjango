@@ -81,6 +81,7 @@ class ArquitecturaTests(SimpleTestCase):
             'cuentas.Notificacion': 'core_notificacion',
             'cuentas.Bitacora': 'core_bitacora',
             'donaciones.AsignacionStock': 'core_asignacionstock',
+            'donaciones.MovimientoStock': 'core_movimientostock',
             'categorias.Categoria': 'core_categoria', 'donaciones.Donacion': 'core_donacion',
             'donaciones.DonacionUsuario': 'core_donacionusuario', 'solicitudes.Solicitud': 'core_solicitud',
             'eventos.Evento': 'core_evento', 'visitas.VisitaDomiciliaria': 'core_visitadomiciliaria',

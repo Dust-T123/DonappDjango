@@ -32,14 +32,15 @@
                             <td>{% if ev.fecha_inicio %}{{ ev.fecha_inicio|date:"d/m/Y" }}{% if ev.multidia %} – {{ ev.fecha_fin|date:"d/m/Y" }}{% endif %}{% else %}—{% endif %}</td>
                             <td>{{ ev.lugar|default:"—" }}</td>
                             <td>
+                                {% if ev.estado == 'finalizado' or ev.estado == 'cancelado' %}<span class="badge estado-{{ ev.estado }}" title="Estado final: ya no se puede modificar"><i class="fa-solid fa-lock"></i> {{ ev.estado|capfirst }}</span>{% else %}
                                 <form action="{% url ruta.evento_estado ev.id %}" method="POST" style="display:inline">
                                     {% csrf_token %}
-                                    <select name="estado" class="form-input sel-small badge-select estado-{{ ev.estado }}" onchange="this.form.submit()">
+                                    <select name="estado" class="form-input sel-small badge-select estado-{{ ev.estado }}" data-actual="{{ ev.estado }}" onchange="confirmarEstadoEvento(this)">
                                         {% for v, e in estados_evento %}<option value="{{ v }}" {% if ev.estado == v %}selected{% endif %}>{{ e }}</option>{% endfor %}
                                     </select>
-                                </form>
+                                </form>{% endif %}
                             </td>
-                            <td class="td-actions"><button type="button" data-json="{{ ev.json }}" onclick="abrirModalEditarEvento(JSON.parse(this.dataset.json))" class="btn btn-sm btn-primary"><i class="fa-solid fa-pen"></i></button></td>
+                            <td class="td-actions">{% if ev.estado != 'finalizado' and ev.estado != 'cancelado' %}<button type="button" data-json="{{ ev.json }}" onclick="abrirModalEditarEvento(JSON.parse(this.dataset.json))" class="btn btn-sm btn-primary"><i class="fa-solid fa-pen"></i></button>{% else %}—{% endif %}</td>
                         </tr>
                         {% empty %}
                         <tr><td colspan="6" class="empty-row">No se encontraron eventos.</td></tr>

@@ -54,7 +54,7 @@ class PanelDonanteTests(TestCase):
     # ── donaciones ──
     def test_crear_editar_cancelar_donacion(self):
         r = self.client.post(reverse('usuario_donacion_crear'), {
-            'descripcion': 'Camisas talla M', 'idCategoria': self.cat.id, 'stock': 3,
+            'descripcion': 'Camisas talla M', 'idCategoria': self.cat.id, 'attr_talla': 'M', 'attr_condicion': 'Nuevo', 'stock': 3,
             'imagen': SimpleUploadedFile('a.png', PNG, content_type='image/png')})
         self.assertEqual(r.status_code, 302)
         d = Donacion.objects.get()
@@ -67,7 +67,7 @@ class PanelDonanteTests(TestCase):
         self.assertTrue(d.imagen.url in html)
 
         self.client.post(reverse('usuario_donacion_editar', args=[d.id]),
-                         {'descripcion': 'Camisas talla L', 'idCategoria': self.cat.id, 'stock': 5})
+                         {'descripcion': 'Camisas talla L', 'idCategoria': self.cat.id, 'attr_talla': 'M', 'attr_condicion': 'Nuevo', 'stock': 5})
         d.refresh_from_db()
         self.assertEqual((d.descripcion, d.stock), ('Camisas talla L', 5))
         self.assertTrue(d.imagen, 'sin archivo nuevo se conserva la imagen')
@@ -83,16 +83,16 @@ class PanelDonanteTests(TestCase):
         self.assertEqual(self.client.post(reverse('usuario_donacion_cancelar', args=[d.id])).status_code, 404)
 
     def test_donacion_invalida_no_se_crea(self):
-        for datos in ({'descripcion': 'ab', 'idCategoria': self.cat.id, 'stock': 1},
+        for datos in ({'descripcion': 'ab', 'idCategoria': self.cat.id, 'attr_talla': 'M', 'attr_condicion': 'Nuevo', 'stock': 1},
                       {'descripcion': 'Algo valido', 'idCategoria': 999, 'stock': 1},
-                      {'descripcion': 'Algo valido', 'idCategoria': self.cat.id, 'stock': 0},
-                      {'descripcion': 'Algo valido', 'idCategoria': self.cat.id, 'stock': 10000}):
+                      {'descripcion': 'Algo valido', 'idCategoria': self.cat.id, 'attr_talla': 'M', 'attr_condicion': 'Nuevo', 'stock': 0},
+                      {'descripcion': 'Algo valido', 'idCategoria': self.cat.id, 'attr_talla': 'M', 'attr_condicion': 'Nuevo', 'stock': 10000}):
             self.client.post(reverse('usuario_donacion_crear'), datos)
         self.assertFalse(Donacion.objects.exists())
 
     def test_imagen_falsa_rechazada(self):
         self.client.post(reverse('usuario_donacion_crear'), {
-            'descripcion': 'Con archivo falso', 'idCategoria': self.cat.id, 'stock': 1,
+            'descripcion': 'Con archivo falso', 'idCategoria': self.cat.id, 'attr_talla': 'M', 'attr_condicion': 'Nuevo', 'stock': 1,
             'imagen': SimpleUploadedFile('x.png', b'<?php echo 1;', content_type='image/png')})
         self.assertFalse(Donacion.objects.exists())
 
@@ -101,7 +101,7 @@ class PanelDonanteTests(TestCase):
         DonacionUsuario.objects.create(donante=self.otro, donacion=d)
         for nombre in ('usuario_donacion_editar', 'usuario_donacion_cancelar'):
             r = self.client.post(reverse(nombre, args=[d.id]),
-                                 {'descripcion': 'Hackeada!', 'idCategoria': self.cat.id, 'stock': 1})
+                                 {'descripcion': 'Hackeada!', 'idCategoria': self.cat.id, 'attr_talla': 'M', 'attr_condicion': 'Nuevo', 'stock': 1})
             self.assertEqual(r.status_code, 404)
         propia = Donacion.objects.create(descripcion='Aprobada ya', categoria=self.cat, estado='aprobada')
         DonacionUsuario.objects.create(donante=self.ana, donacion=propia)
@@ -124,11 +124,11 @@ class PanelDonanteTests(TestCase):
 
     # ── solicitudes ──
     def test_ciclo_solicitud(self):
-        self.client.post(reverse('usuario_solicitud_crear'), {'descripcion': 'Necesito cobijas', 'idCategoria': self.cat.id})
+        self.client.post(reverse('usuario_solicitud_crear'), {'descripcion': 'Necesito cobijas', 'idCategoria': self.cat.id, 'attr_talla': 'M', 'attr_condicion': 'Nuevo'})
         s = Solicitud.objects.get()
         self.assertEqual((s.solicitante, s.estado), (self.ana, 'pendiente'))
         self.client.post(reverse('usuario_solicitud_editar', args=[s.id]),
-                         {'descripcion': 'Necesito dos cobijas', 'idCategoria': self.cat.id})
+                         {'descripcion': 'Necesito dos cobijas', 'idCategoria': self.cat.id, 'attr_talla': 'M', 'attr_condicion': 'Nuevo'})
         s.refresh_from_db()
         self.assertEqual(s.descripcion, 'Necesito dos cobijas')
         self.client.force_login(self.otro)

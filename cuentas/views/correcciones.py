@@ -72,6 +72,10 @@ def correccion_aprobar(request, pk):
             messages.error(request, 'No puedes aprobar una solicitud de corrección que tú mismo pediste. '
                                     'Debe hacerlo otro administrador.')
             return a_panel(PANEL_ADMIN, 'usuarios')
+        resultado = decisiones.decidir(request, decisiones.evaluar_correccion(correccion, request.user))
+        if not resultado.ok:
+            (messages.warning if resultado.nivel == 'warning' else messages.error)(request, resultado.mensaje)
+            return a_panel(PANEL_ADMIN, 'usuarios')
         afectado = correccion.usuario
         valor, error = _validar_valor_correccion(correccion.campo, correccion.valor_nuevo.strip(), afectado)
         if error:
@@ -83,11 +87,8 @@ def correccion_aprobar(request, pk):
         correccion.estado, correccion.aprobador = 'aprobada', request.user
         correccion.fecha_resolucion = timezone.now()
         correccion.save(update_fields=['estado', 'aprobador', 'fecha_resolucion'])
-    resultado = decisiones.decidir(request, decisiones.evaluar_correccion(correccion, request.user))
-    if not resultado.ok:
-        (messages.warning if resultado.nivel == 'warning' else messages.error)(request, resultado.mensaje)
-        return a_panel(PANEL_ADMIN, 'usuarios')
     _purgar_soporte(correccion)
+    notificar_correccion(afectado, correccion.campo, 'aprobada', valor_nuevo=str(valor))
     avisos.notificar(afectado, 'Corrección de datos aprobada', f'Se corrigió tu {correccion.campo}.', 'exito', 'perfil')
     decisiones.anotar(afectado, request.user, 'decision', f'Corrección de {correccion.campo} aprobada por {request.user.nombre}.')
     messages.success(request, 'Corrección aprobada y aplicada al usuario.')
