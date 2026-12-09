@@ -120,7 +120,8 @@ def datos_gestion(request):
         eventos = eventos.filter(nombre__icontains=g['ev_search'])
     if g.get('ev_estado'):
         eventos = eventos.filter(estado=g['ev_estado'])
-    eventos = list(eventos.order_by({'az': 'nombre', 'za': '-nombre'}.get(g.get('ev_sort'), '-id')))
+    pagina_eventos = paginar(request, eventos.order_by({'az': 'nombre', 'za': '-nombre'}.get(g.get('ev_sort'), '-id')), 'pag_ev')
+    eventos = list(pagina_eventos)
     for ev in eventos:
         ev.multidia = bool(ev.fecha_inicio and ev.fecha_fin and ev.fecha_inicio != ev.fecha_fin)
         ev.json = json.dumps({
@@ -140,7 +141,8 @@ def datos_gestion(request):
     else:
         visitas = visitas.annotate(_p=Case(When(estado='pendiente', then=Value(0)), default=Value(1),
                                            output_field=IntegerField())).order_by('_p', '-id')
-    visitas = list(visitas)
+    pagina_visitas = paginar(request, visitas, 'pag_vis')
+    visitas = list(pagina_visitas)
     for v in visitas:
         notas = list(v.observaciones.all())
         v.ultima_nota = notas[-1].texto if notas else None
@@ -176,6 +178,7 @@ def datos_gestion(request):
 
     return {
         'donaciones': donaciones, 'solicitudes': solicitudes,
+        'pagina_eventos': pagina_eventos, 'pagina_visitas': pagina_visitas,
         'pagina_donaciones': pagina_donaciones, 'pagina_solicitudes': pagina_solicitudes, 'eventos': eventos, 'visitas': visitas,
         'inventario': inventario, 'total_unidades_inventario': total_unidades, 'total_unidades_no_aptas': stock.unidades_no_aptas(),
         'reporte_donaciones': reporte_donaciones, 'reporte_solicitudes': reporte_solicitudes,
