@@ -743,12 +743,28 @@ def pdf_con_tabla(filas):
     return SimpleUploadedFile('datos.pdf', bytes(salida), content_type='application/pdf')
 
 
+class _Resp:
+    def __init__(self, status_code, datos):
+        self.status_code, self._d = status_code, datos
+
+    def json(self):
+        return self._d
+
+
 class CargaTests(Base):
     def setUp(self):
         self.entrar(self.asis)
 
     def cargar(self, archivo, simular=False, **extra):
-        return self.client.post(reverse('centro_carga'), {'archivo': archivo, 'simular': '1' if simular else '0', **extra})
+        from unittest import mock
+        with mock.patch('paneles.centro.trabajos.SINCRONO', True):
+            r = self.client.post(reverse('centro_carga'), {'archivo': archivo, 'simular': '1' if simular else '0', **extra})
+            if r.status_code != 200:
+                return r
+            t = self.client.get(reverse('centro_carga_estado', args=[r.json()['trabajo']])).json()
+        if t['estado'] == 'error':
+            return _Resp(400, {'error': t['error']})
+        return _Resp(200, t['informe'])
 
     def test_csv_de_categorias_y_stock_inicial_con_vencimiento(self):
         r = self.cargar(csv_file('nombre,requiere_vencimiento\nJuguetes,no\nLácteos y bebidas,si\nCon 123,no\n'), tipo='categorias').json()

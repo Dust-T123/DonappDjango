@@ -46,3 +46,10 @@ class InventarioTests(TestCase):
                          {'ids': [l.id for l in lotes], 'motivo': 'Bodega inundada'})
         self.assertEqual(Donacion.objects.filter(apto=False).count(), 2)
         self.assertEqual(MovimientoStock.objects.count(), 2)
+
+    def test_reportes_traen_filtros_combinables(self):
+        r = self.client.get(reverse('dashboard_asistente'), {'tab': 'reportes'})
+        reportes = r.context['reportes_extra']
+        self.assertIn('movimientos', reportes)
+        self.assertGreaterEqual(len(reportes['inventario']['filtros']), 2)
+        self.assertEqual(reportes['visitas']['fecha'], 3)

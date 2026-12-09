@@ -12,6 +12,7 @@ from django.shortcuts import get_object_or_404
 from django.utils.timesince import timesince
 from django.views.decorators.http import require_GET, require_POST
 
+from paneles.centro import trabajos
 from paneles.centro import analisis, automatizacion, carga, decisiones, guia, prioridad, stock
 from cuentas.decorators import rol_requerido
 from categorias.models import Categoria
@@ -269,10 +270,18 @@ def cargar(request):
     simular = request.POST.get('simular', '1') != '0'
     try:
         hojas = carga.leer_archivo(archivo, request.POST.get('tipo', ''))
-        informe = carga.importar(hojas, request.user, simular)
     except carga.ErrorDeCarga as e:
         return JsonResponse({'error': str(e)}, status=400)
-    return JsonResponse(informe)
+    return JsonResponse({'trabajo': trabajos.iniciar(hojas, request.user, simular)})
+
+
+@STAFF
+@require_GET
+def carga_estado(request, trabajo):
+    t = trabajos.estado(trabajo, request.user)
+    if t is None:
+        return JsonResponse({'error': 'La carga no existe o ya fue entregada.'}, status=404)
+    return JsonResponse(t)
 
 
 @STAFF

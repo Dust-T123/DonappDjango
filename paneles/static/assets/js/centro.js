@@ -401,9 +401,23 @@
                 if (!simular && !confirm('Se guardarán los datos válidos del archivo. ¿Ya lo simulaste y revisaste los errores?')) return;
                 var fd = new FormData(f); fd.append('simular', simular ? '1' : '0');
                 $('#centro-carga-res').innerHTML = '<div class="centro-vacio">Procesando el archivo…</div>';
-                post('carga/', fd).then(function (r) { mostrarCarga(r); if (!simular) cargarResumen(); }).catch(function (e) { $('#centro-carga-res').innerHTML = error(e); });
+                post('carga/', fd).then(function (r) { seguirCarga(r.trabajo, simular); }).catch(function (e) { $('#centro-carga-res').innerHTML = error(e); });
             };
         });
+    }
+    function seguirCarga(id, simular) {
+        var caja = $('#centro-carga-res');
+        (function ciclo() {
+            api('carga/estado/' + id + '/').then(function (t) {
+                if (t.estado === 'error') { caja.innerHTML = error(t.error); return; }
+                if (t.estado === 'terminado') { mostrarCarga(t.informe); if (!simular) cargarResumen(); return; }
+                var pct = t.total ? Math.round(100 * t.hecho / t.total) : 0;
+                caja.innerHTML = '<div class="centro-vacio">Procesando en segundo plano… ' + t.hecho + ' de ' + t.total + ' filas (' + pct + '%)' +
+                    '<div style="background:#e5e7eb;border-radius:8px;height:10px;margin-top:8px"><div style="background:#2563eb;height:10px;border-radius:8px;width:' + pct + '%"></div></div>' +
+                    '<small>Puedes esperar aquí; no cierres esta ventana hasta que termine.</small></div>';
+                setTimeout(ciclo, 1000);
+            }).catch(function (e) { caja.innerHTML = error(e); });
+        })();
     }
     function mostrarCarga(r) {
         estado.credenciales = r.credenciales || [];

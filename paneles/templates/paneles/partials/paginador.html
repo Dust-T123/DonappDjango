@@ -1,0 +1,8 @@
+{% if pagina.paginator.num_pages > 1 %}
+<nav class="paginador" aria-label="Paginación" style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin:10px 0">
+    <small class="text-muted">{{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }}</small>
+    {% if pagina.has_previous %}<a class="btn btn-sm btn-secondary" href="?{% for k, v in request.GET.items %}{% if k != clave %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}{{ clave }}={{ pagina.previous_page_number }}#{{ ancla }}">&laquo; Anterior</a>{% endif %}
+    <span class="btn btn-sm btn-primary" aria-current="page">{{ pagina.number }} / {{ pagina.paginator.num_pages }}</span>
+    {% if pagina.has_next %}<a class="btn btn-sm btn-secondary" href="?{% for k, v in request.GET.items %}{% if k != clave %}{{ k }}={{ v|urlencode }}&{% endif %}{% endfor %}{{ clave }}={{ pagina.next_page_number }}#{{ ancla }}">Siguiente &raquo;</a>{% endif %}
+</nav>
+{% endif %}

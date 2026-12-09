@@ -15,6 +15,7 @@ from cuentas.models import CorreccionDatos, Usuario
 from cuentas.views.usuarios import _donante_o_404
 from donaciones.models import Donacion, DonacionUsuario
 from paneles.centro import prioridad
+from paneles.paginacion import paginar
 from paneles.views.datos import _iso, _rank_prioridad, datos_gestion, ORDEN_PRIORIDAD
 from solicitudes.models import Solicitud
 
@@ -43,7 +44,8 @@ def dashboard_asistente(request):
     donantes = donantes.order_by(
         {'az': 'nombre', 'za': '-nombre'}.get(g.get('cli_sort'), '-id')
     ) if g.get('cli_sort') != 'prioridad' else donantes.annotate(_r=_rank_prioridad('prioridad')).order_by('_r', '-id')
-    donantes = list(donantes)
+    pagina_donantes = paginar(request, donantes, 'pag_cli')
+    donantes = list(pagina_donantes)
     for c in donantes:
         c.estado_prioridad = prioridad.estado_prioridad(c)['texto']
         c.json = json.dumps({
@@ -65,7 +67,7 @@ def dashboard_asistente(request):
 
     contexto = datos_gestion(request)
     contexto |= {
-        'yo': yo, 'donantes': donantes, 'categorias': categorias_filtradas, 'todas_categorias': todas_categorias,
+        'yo': yo, 'donantes': donantes, 'pagina_donantes': pagina_donantes, 'categorias': categorias_filtradas, 'todas_categorias': todas_categorias,
         'total_donantes': Usuario.objects.filter(rol='donante').count(),
         'mis_correcciones': CorreccionDatos.objects.filter(solicitante=yo).select_related('usuario').order_by('-id'),
         'categorias_existentes': [{'id': c.id, 'nombre': c.nombre.strip().lower()} for c in todas_categorias],

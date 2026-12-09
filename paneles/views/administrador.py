@@ -10,6 +10,7 @@ from categorias.models import Categoria
 from core.utils import fecha_hace_anios
 from cuentas.decorators import rol_requerido
 from cuentas.models import CorreccionDatos, Usuario
+from paneles.paginacion import paginar
 from paneles.views.datos import _iso, _rank_prioridad, datos_gestion, ORDEN_PRIORIDAD
 
 
@@ -39,7 +40,8 @@ def dashboard_administrador(request):
         usuarios = usuarios.annotate(_r=_rank_prioridad('prioridad')).order_by('_r', '-id')
     else:
         usuarios = usuarios.order_by(*{'az': ('nombre', 'id'), 'za': ('-nombre', 'id')}.get(g.get('sort'), ('-id',)))
-    usuarios = list(usuarios)
+    pagina_usuarios = paginar(request, usuarios, 'pag_usr')
+    usuarios = list(pagina_usuarios)
     for u in usuarios:
         u.json = json.dumps({
             'idUsuario': u.id, 'nombre': u.nombre, 'apellido': u.apellido, 'tipoDocumento': u.tipo_documento,
@@ -60,7 +62,7 @@ def dashboard_administrador(request):
 
     contexto = datos_gestion(request)
     contexto |= {
-        'yo': yo, 'usuarios': usuarios, 'categorias': categorias,
+        'yo': yo, 'usuarios': usuarios, 'pagina_usuarios': pagina_usuarios, 'categorias': categorias,
         'todas_categorias': list(Categoria.objects.order_by('nombre')),
         'correcciones': CorreccionDatos.objects.filter(estado='pendiente')
                         .select_related('usuario', 'solicitante').order_by('-id'),
