@@ -69,6 +69,14 @@ def cola(categoria_id, disponible, recibieron=None):
         f['atendida'] = asignar > 0
         restante -= asignar
         del f['_orden']
+    # lo que sobra del cupo parejo sigue la cola, sin pasar de lo pedido
+    for f in filas:
+        if restante <= 0:
+            break
+        if f['atendida']:
+            extra = min(restante, f['solicitud'].cantidad - f['asignar'])
+            f['asignar'] += extra
+            restante -= extra
     return filas, hogares
 
 

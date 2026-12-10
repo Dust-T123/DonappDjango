@@ -62,6 +62,9 @@ Ajusta `<version>` a la carpeta que exista en `C:\Program Files\PostgreSQL`.
 El script se puede volver a ejecutar cuando quieras: borra los datos de las tablas `core_*`
 y los vuelve a cargar.
 
+Con Docker en Windows **no** uses `Get-Content seed_donapp.sql | docker exec ...`: PowerShell
+daña las tildes (`Tel??fonos`). Usa `powershell -ExecutionPolicy Bypass -File scripts\cargar_seed.ps1`.
+
 ### 7. Ejecutar
 
 ```powershell

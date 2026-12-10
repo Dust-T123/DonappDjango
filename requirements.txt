@@ -7,3 +7,5 @@ psycopg==3.3.9
 psycopg-binary==3.3.9
 sqlparse==0.6.1
 tzdata==2026.6
+openpyxl==3.1.5
+pdfplumber==0.11.10

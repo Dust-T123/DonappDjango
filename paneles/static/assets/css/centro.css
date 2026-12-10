@@ -4,7 +4,7 @@
   box-shadow:var(--ds-shadow-2,0 10px 30px -12px rgba(18,65,196,.4));}
 #centro-fab:focus-visible{outline:3px solid var(--ds-focus,#1F5FFF);outline-offset:3px}
 #centro-fab.urgente{animation:centroPulso 2s infinite}
-#centro-fab b{position:absolute;top:-6px;right:-4px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--ds-bad,#C42B3B);color:#fff;font-size:.75rem;display:grid;place-items:center}
+#centro-fab b{position:absolute;top:-6px;right:-4px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:var(--ds-bad,#C42B3B);color:var(--ds-surface,#fff);font-size:.75rem;display:grid;place-items:center}
 @keyframes centroPulso{0%,100%{box-shadow:0 0 0 0 rgba(196,43,59,.5)}50%{box-shadow:0 0 0 10px rgba(196,43,59,0)}}
 @media (max-width:640px){.centro-fab-txt{display:none}}
 #centro-panel{position:fixed;top:0;right:0;bottom:0;z-index:950;width:min(520px,100vw);display:flex;flex-direction:column;background:var(--ds-surface,#fff);color:var(--ds-ink,#0A1128);

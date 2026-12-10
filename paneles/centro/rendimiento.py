@@ -99,7 +99,8 @@ def evaluar(m, previo=None):
             avance = 100 if ok else max(0, round(100 * meta / valor)) if valor else 100
         cumplidas += ok
         cambio = None
-        if previo is not None:
+        # La espera máxima es una foto de hoy, no del mes: compararla daría siempre 0.
+        if previo is not None and clave != 'antiguedad_max':
             cambio = round(valor - previo[clave], 1)
         filas.append({'clave': clave, 'nombre': nombre, 'unidad': unidad, 'valor': valor, 'meta': meta,
                       'cumplida': ok, 'avance': avance, 'cambio': cambio, 'mayor': mayor})
@@ -130,7 +131,7 @@ def redactar(m, filas, cumplidas):
         f'{_n(m["solicitudes_canceladas"], "solicitud fue cancelada", "solicitudes fueron canceladas")}.')
     p.append(
         f'Hoy quedan por ayudar {_n(m["hogares_por_ayudar"], "hogar", "hogares")}: '
-        f'{_n(m["pendientes"], "solicitud pendiente", "solicitudes pendientes")} que suman '
+        f'{_n(m["pendientes"], "solicitud pendiente", "solicitudes pendientes")} para un total de '
         f'{_n(m["unidades_pedidas"], "unidad", "unidades")}. '
         f'La espera media es de {_n(m["antiguedad_media"], "día", "días")} y la más larga de '
         f'{_n(m["antiguedad_max"], "día", "días")} (meta: no superar {o["antiguedad_max"]}).')
