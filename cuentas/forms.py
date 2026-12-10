@@ -339,7 +339,7 @@ class DonanteCrearForm(RegistroForm):
     def clean_fechaNacimiento(self):
         fecha = self.cleaned_data['fechaNacimiento']
         if fecha > date.today() or calcular_edad(fecha) < 14:
-            raise ValidationError('El donante/solicitante debe tener al menos 14 años.')
+            raise ValidationError('La persona debe tener al menos 14 años.')
         return fecha
 
 

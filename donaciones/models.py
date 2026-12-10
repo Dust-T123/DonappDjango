@@ -61,7 +61,7 @@ class DonacionUsuario(models.Model):
 
     def clean(self):
         if self.donante and self.donante.rol != 'donante':
-            raise ValidationError('Solo los usuarios con rol donante pueden realizar donaciones.')
+            raise ValidationError('Esta cuenta no puede realizar donaciones.')
 
     def save(self, *args, **kwargs):
         self.clean()

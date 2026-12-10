@@ -403,7 +403,7 @@ def importar(hojas, actor, simular=True, progreso=None):
                     mensaje, ok = str(e), False
                 except Exception as e:
                     hoja['errores'] += 1
-                    mensaje, ok = f'Error inesperado: {e.__class__.__name__}', False
+                    mensaje, ok = 'No se pudo procesar esta fila', False
                 hecho += 1
                 if progreso and (hecho % 10 == 0 or hecho == total):
                     progreso(hecho, total)

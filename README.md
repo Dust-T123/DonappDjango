@@ -2,7 +2,33 @@
 
 Plataforma de donaciones (Django + PostgreSQL) para la fundación CES Waldorf, Ciudad Bolívar.
 
-## Requisitos
+## Qué hace Donapp
+
+- Tres paneles según quién ingresa; cada persona ve solo lo suyo y el sistema no menciona los demás perfiles.
+- Donaciones, solicitudes de ayuda, stock por lotes, eventos y visitas domiciliarias, con filtros y paginación.
+- **Rendimiento del mes** dentro del panel del equipo (resumen redactado, metas, ítems entregados y recibidos, y el porqué de cada cifra). El equipo de apoyo ve una versión operativa: lo que hay por hacer hoy.
+- **Turno justo** cuando muchas personas piden lo mismo (prioridad verificada, descanso, antigüedad y cupo parejo).
+- **Mi granito de arena**: cada persona ve su aporte del mes, con los ítems donados o recibidos.
+- **Copia de seguridad** por secciones, con aviso al administrador cuando toca hacerla y por qué.
+- Carga masiva en segundo plano con progreso, claves temporales por correo, código por correo tras varios intentos fallidos, centro de ayuda y tickets de soporte.
+
+## Con Docker (recomendado)
+
+Necesitas Docker Desktop, Git y el archivo `.env` (pídelo al equipo; nunca se sube al repositorio).
+
+```powershell
+git clone https://github.com/Dust-T123/DonappDjango.git
+cd DonappDjango
+git checkout Emi
+docker compose up -d --build
+.\scripts\cargar_seed.ps1     # solo con una base nueva: borra y recarga los datos de ejemplo
+```
+
+Abrir <http://localhost:8000/>. No uses `docker compose down -v`: borra la base de datos.
+El `.env` usa `SECRET_KEY`, `DEBUG`, `ALLOWED_HOSTS`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`, `EMAIL_*` y `SOPORTE_EMAIL`;
+si una clave lleva el signo `$`, escríbelo como `$$`. Para producción mira `docs/DESPLIEGUE.md`.
+
+## Requisitos (sin Docker)
 
 - Python 3.13
 - Git

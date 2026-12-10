@@ -39,7 +39,7 @@ def motivos():
     ahora, desde = timezone.now(), ultima()
     dias_max = _umbral('dias', 7)
     if desde is None:
-        return ['Aún no hay ninguna copia registrada: si el servidor falla hoy, se perdería toda la información.']
+        return ['Aún no hay ninguna copia registrada: si el sistema sufriera un daño hoy, se perdería toda la información.']
     razones = []
     dias = (ahora - desde).days
     if dias >= dias_max:

@@ -83,7 +83,7 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
         if isinstance(self.fecha_nacimiento, date):
             validar_edad_minima(self.fecha_nacimiento)
         if self.rol != 'donante' and (self.necesidad or self.prioridad):
-            raise ValidationError('Solo los donantes pueden tener necesidad o prioridad.')
+            raise ValidationError('Esta cuenta no puede tener necesidad ni prioridad.')
 
     # Campos que intervienen en las reglas de clean(): solo si se tocan hay que validar.
     CAMPOS_VALIDADOS = frozenset({'fecha_nacimiento', 'rol', 'necesidad', 'prioridad'})

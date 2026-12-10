@@ -42,7 +42,7 @@ class Solicitud(models.Model):
 
     def clean(self):
         if self.solicitante and self.solicitante.rol != 'donante':
-            raise ValidationError('Solo los usuarios con rol donante pueden crear solicitudes.')
+            raise ValidationError('Esta cuenta no puede crear solicitudes.')
 
     def save(self, *args, **kwargs):
         self.clean()

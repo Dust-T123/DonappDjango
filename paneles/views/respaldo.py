@@ -23,7 +23,7 @@ ESPERA_SEG = 60
 
 # clave → (título, icono, descripción, modelos, secciones que necesita para poder restaurarse)
 SECCIONES = {
-    'usuarios': ('Usuarios y cuentas', 'fa-users', 'Datos personales y contraseñas cifradas de todas las cuentas.',
+    'usuarios': ('Usuarios y cuentas', 'fa-users', 'Datos personales y contraseñas de todas las cuentas.',
                  ['cuentas.Usuario'], ()),
     'correcciones': ('Correcciones de datos', 'fa-id-card', 'Solicitudes de corrección de nombre, documento y fecha.',
                      ['cuentas.CorreccionDatos'], ('usuarios',)),
@@ -95,7 +95,7 @@ def respaldo_descargar(request):
     except Exception as e:
         logger.exception('Falló la copia de seguridad')
         cache.delete(clave)
-        messages.error(request, f'No se pudo generar la copia de seguridad: {e.__class__.__name__}: {e}')
+        messages.error(request, 'No se pudo generar la copia de seguridad. Inténtalo de nuevo en unos minutos; si se repite, avisa al equipo técnico.')
         return redirect('dashboard_administrador')
     logger.warning('Copia de seguridad descargada por usuario=%s secciones=%s sin_claves=%s',
                    request.user.pk, ','.join(secciones), quitar_claves)

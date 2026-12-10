@@ -41,7 +41,7 @@ def iniciar(hojas, actor, simular):
             estado.update(estado='error', error=str(e))
         except Exception as e:  # nunca dejar el trabajo colgado
             logger.exception('Falló la carga masiva')
-            estado.update(estado='error', error=f'La carga falló por un error interno: {e.__class__.__name__}: {e}')
+            estado.update(estado='error', error='La carga no se pudo completar por un problema del sistema. No se perdió nada: intenta de nuevo y, si se repite, avisa al equipo técnico.')
         finally:
             if not SINCRONO:
                 close_old_connections()

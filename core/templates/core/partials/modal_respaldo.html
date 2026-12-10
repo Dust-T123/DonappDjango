@@ -7,7 +7,7 @@
         </div>
         <form method="post" action="{% url 'adm_respaldo' %}" id="formRespaldo" class="resp-form">
             <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
-            <p class="resp-intro">Elige solo los datos que necesitas. Se descarga un archivo comprimido (.json.gz) que se puede restaurar con <code>manage.py loaddata</code>.</p>
+            <p class="resp-intro">Elige qué información quieres guardar. Se descargará un archivo en tu computador: guárdalo en un lugar seguro (por ejemplo, una memoria USB o tu nube privada). Si algún día hay que recuperar la información, quien administre el sistema podrá usarlo.</p>
 
             <div class="resp-barra">
                 <button type="button" class="btn btn-secondary" id="resp-todo"><i class="fa-solid fa-check-double"></i> Seleccionar todo</button>
@@ -32,11 +32,11 @@
 
             <label class="resp-extra">
                 <input type="checkbox" name="sin_claves" value="1" id="resp-sinclaves">
-                <span>Quitar las contraseñas cifradas. La copia servirá para consultar datos, no para restaurar accesos.</span>
+                <span>No incluir las contraseñas de las cuentas. La copia servirá para consultar información, no para recuperar accesos.</span>
             </label>
             <label class="resp-extra resp-conf">
                 <input type="checkbox" id="resp-conf">
-                <span>Entiendo que la copia puede contener datos personales y la guardaré en un lugar seguro, sin compartirla.</span>
+                <span>Entiendo que la copia contiene datos personales y la guardaré en un lugar seguro, sin compartirla.</span>
             </label>
             <p class="resp-nota"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> No incluye los archivos subidos (imágenes de eventos ni documentos de identidad). Se puede generar una copia por minuto.</p>
 
