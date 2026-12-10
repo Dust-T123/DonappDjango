@@ -182,3 +182,13 @@ if env.bool('HTTPS', default=False):
 
 # Buzón del equipo para los tickets de soporte; si está vacío se avisa a los administradores activos.
 SOPORTE_EMAIL = env('SOPORTE_EMAIL', default='')
+
+# Metas mensuales del reporte de rendimiento (ajústalas a la realidad de la Fundación).
+# antiguedad_max = días máximos que debería esperar una solicitud pendiente.
+METAS_RENDIMIENTO = {
+    'tasa_resolucion': 70,       # % de solicitudes resueltas
+    'hogares_ayudados': 50,
+    'unidades_entregadas': 200,
+    'unidades_recibidas': 300,
+    'antiguedad_max': 15,
+}

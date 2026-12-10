@@ -1,0 +1,49 @@
+{# Ventana de la copia de seguridad (administrador): elige qué secciones descargar. #}
+<div id="modalRespaldo" class="modal" role="dialog" aria-modal="true" aria-labelledby="resp-titulo">
+    <div class="modal-content modal-lg resp-box">
+        <div class="modal-header">
+            <h3 id="resp-titulo"><i class="fa-solid fa-database" aria-hidden="true"></i> Copia de seguridad</h3>
+            <button type="button" class="modal-close" aria-label="Cerrar" onclick="cerrarRespaldo()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <form method="post" action="{% url 'adm_respaldo' %}" id="formRespaldo" class="resp-form">
+            <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+            <p class="resp-intro">Elige solo los datos que necesitas. Se descarga un archivo comprimido (.json.gz) que se puede restaurar con <code>manage.py loaddata</code>.</p>
+
+            <div class="resp-barra">
+                <button type="button" class="btn btn-secondary" id="resp-todo"><i class="fa-solid fa-check-double"></i> Seleccionar todo</button>
+                <button type="button" class="btn btn-secondary" id="resp-nada"><i class="fa-solid fa-xmark"></i> Quitar selección</button>
+                <span class="resp-conteo" id="resp-conteo" role="status" aria-live="polite">Nada seleccionado</span>
+            </div>
+
+            <div class="resp-grid" id="resp-grid">
+                {% for o in opciones %}
+                <label class="resp-op" data-requiere="{{ o.requiere }}" data-registros="{{ o.registros }}" data-titulo="{{ o.titulo }}">
+                    <input type="checkbox" name="secciones" value="{{ o.clave }}">
+                    <span class="resp-ico" aria-hidden="true"><i class="fa-solid {{ o.icono }}"></i></span>
+                    <span class="resp-txt">
+                        <strong>{{ o.titulo }}</strong>
+                        <small>{{ o.descripcion }}</small>
+                        <em>{{ o.registros }} registro{{ o.registros|pluralize }}</em>
+                        {% if o.requiere_titulos %}<small class="resp-req">Incluye también: {{ o.requiere_titulos }}</small>{% endif %}
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+
+            <label class="resp-extra">
+                <input type="checkbox" name="sin_claves" value="1" id="resp-sinclaves">
+                <span>Quitar las contraseñas cifradas. La copia servirá para consultar datos, no para restaurar accesos.</span>
+            </label>
+            <label class="resp-extra resp-conf">
+                <input type="checkbox" id="resp-conf">
+                <span>Entiendo que la copia puede contener datos personales y la guardaré en un lugar seguro, sin compartirla.</span>
+            </label>
+            <p class="resp-nota"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> No incluye los archivos subidos (imágenes de eventos ni documentos de identidad). Se puede generar una copia por minuto.</p>
+
+            <div class="modal-footer resp-pie">
+                <button type="button" class="btn btn-secondary" onclick="cerrarRespaldo()">Cancelar</button>
+                <button type="submit" class="btn btn-primary" id="resp-enviar" disabled><i class="fa-solid fa-download"></i> Descargar copia</button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,42 @@
+{# Pestaña «Ayuda y contacto» dentro del panel: envío de tickets e historial. #}
+<div id="ayuda-contacto" class="tab-pane{% if activa %} active{% endif %}">
+    <h2 class="page-title">Ayuda y contacto</h2>
+    <p class="page-subtitle">Antes de escribirnos, revisa el <a href="{{ enlace_ayuda }}">Centro de ayuda</a>: tal vez tu problema ya tiene solución.
+        Si no, cuéntanos y te responderemos <b>por correo y en la sección «Avisos»</b>.</p>
+    {% if es_equipo %}<p><a class="btn btn-secondary" href="{{ enlace_bandeja }}"><i class="fa-solid fa-inbox"></i> Ir a la bandeja de tickets</a></p>{% endif %}
+
+    <div class="card">
+        <form method="post" action="{% url 'soporte_crear' %}" class="ay-form">
+            <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+            <div class="form-group">
+                <label for="tk-tipo">¿Qué necesitas?</label>
+                <select id="tk-tipo" name="tipo" class="form-input" required>
+                    {% for v, t in tipos %}<option value="{{ v }}">{{ t }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="tk-asunto">Asunto</label>
+                <input type="text" id="tk-asunto" name="asunto" class="form-input" maxlength="120" minlength="5" required
+                       placeholder="Ejemplo: No me llega el código al correo">
+            </div>
+            <div class="form-group">
+                <label for="tk-mensaje">Cuéntanos qué pasó o qué necesitas</label>
+                <textarea id="tk-mensaje" name="mensaje" class="form-input" rows="6" maxlength="2000" minlength="20" required
+                          placeholder="Qué estabas haciendo, qué mensaje apareció y a qué hora."></textarea>
+                <small>Mínimo 20 caracteres. Máximo 3 tickets sin resolver y 5 por día. No escribas tu contraseña.</small>
+            </div>
+            <div><button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Enviar mensaje</button></div>
+        </form>
+    </div>
+
+    <h3 class="page-title" style="font-size:1.15rem;margin-top:28px">Mis tickets</h3>
+    {% for t in tickets %}
+    <details class="ay-item" {% if t.respuesta %}open{% endif %}>
+        <summary>{{ t.numero }} · {{ t.asunto }} — <em>{{ t.get_estado_display }}</em></summary>
+        <p class="ay-meta"><strong>Enviado:</strong> {{ t.creado|date:"d/m/Y H:i" }} · {{ t.get_tipo_display }}</p>
+        <p class="ay-respuesta">{{ t.mensaje }}</p>
+        {% if t.respuesta %}<p><strong>Respuesta del equipo ({{ t.respondido_en|date:"d/m/Y H:i" }}):</strong></p>
+        <p class="ay-respuesta">{{ t.respuesta }}</p>{% else %}<p>Aún no tiene respuesta. Te avisaremos por correo y en «Avisos».</p>{% endif %}
+    </details>
+    {% empty %}<p class="text-muted">Todavía no has enviado mensajes.</p>{% endfor %}
+</div>

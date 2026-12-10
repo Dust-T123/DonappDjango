@@ -1,16 +1,39 @@
-.ay-wrap{max-width:860px;margin:0 auto;padding:24px 16px 60px;font-size:1.125rem;line-height:1.7;color:#1f2937}
-.ay-nav{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
-.ay-nav a,.ay-saltos a,.ay-wrap a{color:#1d4ed8;text-decoration:underline}
-.ay-wrap h1{font-size:2rem;margin:8px 0}
-.ay-wrap h2{font-size:1.4rem;margin:28px 0 10px;color:#0f172a}
-.ay-buscar{background:#eff6ff;border:2px solid #bfdbfe;border-radius:12px;padding:16px;margin:16px 0}
-.ay-buscar label{display:block;font-weight:700;margin-bottom:6px}
-.ay-buscar input{width:100%;font-size:1.1rem;padding:12px;border:2px solid #64748b;border-radius:8px}
-.ay-buscar input:focus,.ay-item summary:focus-visible,.ay-wrap a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
-.ay-item{border:1px solid #cbd5e1;border-radius:10px;margin:8px 0;background:#fff}
-.ay-item summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style-position:inside}
-.ay-item[open]{border-color:#1d4ed8}
-.ay-item p{margin:0;padding:6px 16px 12px}
-.ay-contacto{background:#f1f5f9;border-radius:12px;padding:8px 20px 16px;margin-top:32px}
-[hidden]{display:none!important}
-@media (prefers-contrast:more){.ay-item{border-color:#000}}
+/* Centro de ayuda y soporte · usa los colores del sistema de diseño, así sirve en claro, oscuro y alto contraste. */
+.ay-wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; font-size: 1.0625rem; line-height: 1.7; color: var(--text); }
+.ay-wrap h1 { font-size: 2rem; margin: 8px 0; color: var(--text); }
+.ay-wrap a { color: var(--ds-blue); text-decoration: underline; }
+.ay-nav { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.ay-intro { color: var(--text); }
+
+.ay-root { color: var(--text); }
+.ay-buscar { background: var(--ds-raised); border: 1px solid var(--border); border-radius: var(--ds-r-md); padding: 16px; margin: 16px 0; }
+.ay-buscar label { display: block; font-weight: 700; margin-bottom: 6px; color: var(--text); }
+.ay-buscar input[type="search"] { width: 100%; font: inherit; padding: 12px; border: 2px solid var(--text-muted); border-radius: 8px; background: var(--ds-surface); color: var(--text); }
+.ay-estado { margin: 8px 0 0; color: var(--text-muted); font-size: .95rem; min-height: 1.2em; }
+
+.ay-saltos { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--text); margin: 8px 0 18px; }
+.ay-salto { font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; padding: 6px 12px; border-radius: 999px;
+    color: var(--text); background: var(--ds-raised); border: 1px solid var(--border); }
+.ay-salto:hover { border-color: var(--ds-blue); color: var(--ds-blue); }
+
+.ay-titulo { font-size: 1.15rem; margin: 26px 0 10px; color: var(--text); display: flex; gap: 10px; align-items: center; }
+.ay-titulo i { color: var(--ds-blue); }
+.ay-item { border: 1px solid var(--border); border-radius: 10px; margin: 8px 0; background: var(--ds-surface); color: var(--text); }
+.ay-item summary { cursor: pointer; padding: 14px 16px; font-weight: 700; list-style-position: inside; color: var(--text); }
+.ay-item[open] { border-color: var(--ds-blue); }
+.ay-item p { margin: 0; padding: 6px 16px 12px; color: var(--text); }
+.ay-item p em, .ay-item .ay-meta { color: var(--text-muted); }
+.ay-item .ay-respuesta { white-space: pre-wrap; }
+.ay-contacto { background: var(--ds-raised); border: 1px solid var(--border); border-radius: var(--ds-r-md); padding: 8px 20px 16px; margin-top: 28px; color: var(--text); }
+.ay-contacto h3 { color: var(--text); }
+.ay-form { display: grid; gap: 14px; }
+.ay-form textarea { min-height: 140px; resize: vertical; }
+.ay-form small { color: var(--text-muted); }
+.ay-bandeja-filtro { display: flex; gap: 12px; align-items: end; flex-wrap: wrap; }
+.ay-acciones { display: flex; gap: 10px; flex-wrap: wrap; padding: 0 16px 16px; }
+.ay-pag { display: flex; gap: 14px; align-items: center; margin-top: 14px; color: var(--text); }
+
+.ay-wrap a:focus-visible, .ay-salto:focus-visible, .ay-item summary:focus-visible, .ay-buscar input:focus-visible,
+.ay-seccion:focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+@media (prefers-contrast: more) { .ay-item, .ay-buscar, .ay-contacto { border-color: var(--text); } }

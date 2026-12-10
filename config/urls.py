@@ -8,6 +8,7 @@ urlpatterns = [
     path('', include('publico.urls')),
     path('', include('cuentas.urls')),
     path('', include('paneles.urls')),
+    path('', include('paneles.urls_rendimiento')),
     path('', include('categorias.urls')),
     path('', include('donaciones.urls')),
     path('', include('solicitudes.urls')),

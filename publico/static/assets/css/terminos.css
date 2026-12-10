@@ -94,7 +94,7 @@ h1, h2, h3, h4 {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    color: rgba(255,255,255,0.85);
+    color: rgba(255,255,255,0.95);
     text-decoration: none;
     font-size: 0.9rem;
     font-weight: 600;
@@ -130,7 +130,7 @@ h1, h2, h3, h4 {
 }
 
 .tc-index-bar a {
-    color: rgba(255,255,255,0.75);
+    color: rgba(255,255,255,0.92);
     text-decoration: none;
     font-size: 0.82rem;
     font-weight: 600;
@@ -174,7 +174,7 @@ h1, h2, h3, h4 {
 }
 
 .tc-hero p {
-    color: rgba(255,255,255,0.8);
+    color: rgba(255,255,255,0.94);
     font-size: 1.05rem;
     max-width: 580px;
     margin: 0 auto 2rem;
@@ -186,7 +186,7 @@ h1, h2, h3, h4 {
     gap: 1.5rem;
     flex-wrap: wrap;
     font-size: 0.85rem;
-    color: rgba(255,255,255,0.65);
+    color: rgba(255,255,255,0.9);
 }
 
 .tc-meta span {
@@ -520,7 +520,7 @@ h1, h2, h3, h4 {
 
 .tc-accept-bar p {
     font-size: 0.88rem;
-    color: rgba(255,255,255,0.7);
+    color: rgba(255,255,255,0.9);
     max-width: 560px;
 }
 
@@ -636,3 +636,15 @@ h1, h2, h3, h4 {
         animation: none !important;
     }
 }
+
+/* ── PIE DE PÁGINA ──
+   El sistema de diseño pinta este pie con un degradado azul muy oscuro en cualquier tema:
+   el texto debe ser claro (los azules oscuros de arriba quedaban casi invisibles). */
+.main-footer .footer-brand p,
+.main-footer .footer-info p,
+.main-footer .footer-info a,
+.main-footer .footer-bottom { color: #DCE6FF; }
+.main-footer .footer-info a:hover { color: #FFFFFF; text-decoration: underline; }
+.main-footer .footer-info i { color: #8DB4FF; }
+.main-footer .tc-link { color: inherit; }
+.main-footer .footer-bottom { border-top-color: rgba(255, 255, 255, .14); }

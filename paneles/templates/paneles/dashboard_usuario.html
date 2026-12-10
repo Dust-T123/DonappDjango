@@ -6,6 +6,7 @@
 {% block styles %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <link rel="stylesheet" href="{% static 'assets/css/usuario_style.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/ayuda.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -22,7 +23,8 @@
         <li><a href="?tab=visitas"     class="nav-link {% if tab_activo == 'visitas' %}active{% endif %}"><i class="fa-solid fa-house-chimney-user"></i><span> Visitas Domiciliarias</span></a></li>
         <li><a href="?tab=eventos"     class="nav-link {% if tab_activo == 'eventos' %}active{% endif %}"><i class="fa-solid fa-calendar-days"></i><span> Eventos</span></a></li>
         <li><a href="?tab=perfil"      class="nav-link {% if tab_activo == 'perfil' %}active{% endif %}"><i class="fa-solid fa-user-gear"></i><span> Mi Perfil</span></a></li>
-        <li><a href="{% url 'soporte' %}" class="nav-link"><i class="fa-solid fa-headset"></i><span> Ayuda y contacto</span></a></li>
+        <li><a href="?tab=centro-ayuda"   class="nav-link {% if tab_activo == 'centro-ayuda' %}active{% endif %}"><i class="fa-solid fa-circle-question"></i><span> Centro de ayuda</span></a></li>
+        <li><a href="?tab=ayuda-contacto" class="nav-link {% if tab_activo == 'ayuda-contacto' %}active{% endif %}"><i class="fa-solid fa-headset"></i><span> Ayuda y contacto</span></a></li>
         <li><hr></li>
         <li>
             <form action="{% url 'logout' %}" method="POST" style="margin:0">
@@ -503,6 +505,10 @@
         </div>
         {% endif %}
     </div>
+
+    {# ══ AYUDA Y CONTACTO (dentro del panel) ══ #}
+    {% panel_ayuda %}
+    {% panel_soporte %}
 
 </main>
 

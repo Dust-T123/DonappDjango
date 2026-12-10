@@ -1,0 +1,53 @@
+{# Pestaña «Bandeja de tickets» (solo equipo). Los filtros y la paginación conservan ?tab= para volver aquí. #}
+<div id="bandeja-tickets" class="tab-pane">
+    <h2 class="page-title">Bandeja de tickets</h2>
+    <p class="page-subtitle">Mensajes de soporte de las personas con cuenta. Tu respuesta les llega por correo y en sus avisos.</p>
+
+    <div class="card">
+        <form method="get" class="ay-bandeja-filtro">
+            <input type="hidden" name="tab" value="bandeja-tickets">
+            <div class="form-group">
+                <label for="t-estado">Filtrar por estado</label>
+                <select id="t-estado" name="t_estado" class="form-input" onchange="this.form.submit()">
+                    <option value="">Todos</option>
+                    {% for v, t in estados %}<option value="{{ v }}" {% if v == estado %}selected{% endif %}>{{ t }}</option>{% endfor %}
+                </select>
+            </div>
+            <noscript><button type="submit" class="btn btn-secondary">Filtrar</button></noscript>
+        </form>
+    </div>
+
+    <div style="margin-top:16px">
+    {% for t in pagina %}
+    <details class="ay-item" {% if t.estado != 'resuelto' %}open{% endif %}>
+        <summary>{{ t.numero }} · {{ t.asunto }} — <em>{{ t.get_estado_display }}</em></summary>
+        <p class="ay-meta"><strong>De:</strong> {{ t.usuario.nombre }} {{ t.usuario.apellido }} ({{ t.usuario.email }}) · {{ t.get_tipo_display }} · {{ t.creado|date:"d/m/Y H:i" }}</p>
+        <p class="ay-respuesta">{{ t.mensaje }}</p>
+        {% if t.estado == 'resuelto' %}
+            <p><strong>Respondido por {{ t.respondido_por.nombre|default:"el equipo" }} el {{ t.respondido_en|date:"d/m/Y H:i" }}:</strong></p>
+            <p class="ay-respuesta">{{ t.respuesta }}</p>
+        {% else %}
+        <form method="post" action="{% url 'soporte_responder' t.pk %}" style="padding:0 16px 16px">
+            <input type="hidden" name="csrfmiddlewaretoken" value="{{ csrf_token }}">
+            <div class="form-group">
+                <label for="r{{ t.pk }}"><strong>Tu respuesta</strong> (llega por correo y a los avisos de la persona)</label>
+                <textarea id="r{{ t.pk }}" name="respuesta" class="form-input" rows="4" minlength="{{ minimo }}" maxlength="2000"></textarea>
+            </div>
+            <p style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 0">
+                <button type="submit" name="accion" value="responder" class="btn btn-primary"><i class="fa-solid fa-reply"></i> Responder y resolver</button>
+                {% if t.estado == 'abierto' %}<button type="submit" name="accion" value="revision" formnovalidate class="btn btn-secondary"><i class="fa-solid fa-magnifying-glass"></i> Marcar en revisión</button>{% endif %}
+            </p>
+        </form>
+        {% endif %}
+    </details>
+    {% empty %}<p class="text-muted">No hay tickets{% if estado %} con ese estado{% endif %}.</p>{% endfor %}
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+    <nav class="ay-pag" aria-label="Paginación de tickets">
+        {% if pagina.has_previous %}<a href="?tab=bandeja-tickets&t_estado={{ estado|urlencode }}&t_pag={{ pagina.previous_page_number }}">« Anterior</a>{% endif %}
+        <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+        {% if pagina.has_next %}<a href="?tab=bandeja-tickets&t_estado={{ estado|urlencode }}&t_pag={{ pagina.next_page_number }}">Siguiente »</a>{% endif %}
+    </nav>
+    {% endif %}
+</div>

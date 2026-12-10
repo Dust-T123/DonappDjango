@@ -1,0 +1,12 @@
+{# Pestaña «Centro de ayuda» dentro del panel (misma estructura que las demás pestañas). #}
+<div id="centro-ayuda" class="tab-pane{% if activa %} active{% endif %}">
+    <h2 class="page-title">Centro de ayuda</h2>
+    <p class="page-subtitle">Los mensajes y problemas más frecuentes, explicados con palabras sencillas: qué significan y qué hacer.</p>
+    <div class="card">
+        {% include 'core/partials/ayuda_cuerpo.html' %}
+        <div class="ay-contacto">
+            <h3><i class="fa-solid fa-headset" aria-hidden="true"></i> ¿No encontraste tu caso?</h3>
+            <p>Escríbenos desde <a href="{{ enlace_contacto }}">Ayuda y contacto</a>: te respondemos por correo y en tus avisos.</p>
+        </div>
+    </div>
+</div>

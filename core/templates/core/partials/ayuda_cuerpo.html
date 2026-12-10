@@ -1,0 +1,27 @@
+{# Contenido del Centro de ayuda: lo usan la página pública y la pestaña de cada panel. #}
+{% load static %}
+<div class="ay-root" data-ay>
+    <div class="ay-buscar">
+        <label for="ay-q">Buscar un mensaje o problema</label>
+        <input type="search" id="ay-q" class="form-input" autocomplete="off" placeholder="Ejemplo: contraseña, código, carga…">
+        <p id="ay-estado" class="ay-estado" role="status" aria-live="polite"></p>
+    </div>
+
+    <p class="ay-saltos">Ir a:
+        {% for titulo, icono, items in secciones %}<button type="button" class="ay-salto" data-ay-ir="ay-s{{ forloop.counter }}">{{ titulo }}</button>{% endfor %}
+    </p>
+
+    {% for titulo, icono, items in secciones %}
+    <section class="ay-seccion" id="ay-s{{ forloop.counter }}" aria-labelledby="ay-t{{ forloop.counter }}">
+        <h3 id="ay-t{{ forloop.counter }}" class="ay-titulo"><i class="fa-solid {{ icono }}" aria-hidden="true"></i> {{ titulo }}</h3>
+        {% for ves, porque, hacer in items %}
+        <details class="ay-item">
+            <summary>{{ ves }}</summary>
+            <p><strong>¿Por qué pasa?</strong> {{ porque }}</p>
+            <p><strong>¿Qué hago?</strong> {{ hacer }}</p>
+        </details>
+        {% endfor %}
+    </section>
+    {% endfor %}
+</div>
+<script src="{% static 'assets/js/ayuda.js' %}" defer></script>

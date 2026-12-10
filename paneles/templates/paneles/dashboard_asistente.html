@@ -6,6 +6,7 @@
 {% block styles %}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <link rel="stylesheet" href="{% static 'assets/css/asis_style.css' %}">
+    <link rel="stylesheet" href="{% static 'assets/css/ayuda.css' %}">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
     <style>
@@ -39,7 +40,12 @@
             <li><a href="#categorias" class="nav-link"><i class="fa-solid fa-tags"></i><span> Categorías</span></a></li>
             <li><a href="#reportes"   class="nav-link"><i class="fa-solid fa-file-pdf"></i><span> Reportes</span></a></li>
             <li><a href="#perfil"     class="nav-link"><i class="fa-solid fa-user-gear"></i><span> Mi Perfil</span></a></li>
-            <li><a href="{% url 'soporte' %}" class="nav-link"><i class="fa-solid fa-headset"></i><span> Ayuda y contacto</span></a></li>
+            <li><a href="{% url 'rendimiento' %}" class="nav-link"><i class="fa-solid fa-chart-line"></i><span> Rendimiento del mes</span></a></li>
+            <li><a href="#centro-ayuda" class="nav-link"><i class="fa-solid fa-circle-question"></i><span> Centro de ayuda</span></a></li>
+            <li><a href="#ayuda-contacto" class="nav-link"><i class="fa-solid fa-headset"></i><span> Ayuda y contacto</span></a></li>
+            {% tickets_abiertos as n_tickets %}
+            <li><a href="#bandeja-tickets" class="nav-link"><i class="fa-solid fa-inbox"></i><span> Bandeja de tickets</span>
+                {% if n_tickets %}<span class="nav-badge">{{ n_tickets }}</span>{% endif %}</a></li>
             <li><hr></li>
             <li>
                 <form action="{% url 'logout' %}" method="POST" style="margin:0">
@@ -295,6 +301,11 @@
                 </form>
             </div>
         </div>
+
+        {# ── AYUDA, CONTACTO Y TICKETS (dentro del panel) ── #}
+        {% panel_ayuda %}
+        {% panel_soporte %}
+        {% panel_bandeja %}
 
     </main>
 </div>

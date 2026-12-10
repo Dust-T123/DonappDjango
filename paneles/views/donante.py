@@ -17,7 +17,7 @@ from solicitudes.models import Solicitud
 from visitas.models import ESTADOS_ACTIVOS_VISITA, VisitaDomiciliaria, VisitaObservacion
 
 
-TABS = ('inicio', 'donaciones', 'solicitudes', 'visitas', 'eventos', 'perfil')
+TABS = ('inicio', 'donaciones', 'solicitudes', 'visitas', 'eventos', 'perfil', 'centro-ayuda', 'ayuda-contacto')
 
 ESTADOS_FILTRO = [('pendiente', 'Pendiente'), ('aprobada', 'Aprobada'), ('rechazada', 'Rechazada'),
                   ('completada', 'Completada'), ('cancelada', 'Cancelada')]

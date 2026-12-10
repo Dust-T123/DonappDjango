@@ -31,4 +31,31 @@ class AyudaTests(TestCase):
         from core.testing import crear_usuario
         self.assertNotContains(self.client.get(reverse('ayuda')), 'Carga masiva')
         self.client.force_login(crear_usuario('eq@x.co', rol='asistente'))
-        self.assertContains(self.client.get(reverse('ayuda')), 'Carga masiva')
+        self.assertContains(self.client.get(f"{reverse('dashboard_asistente')}?tab=centro-ayuda"), 'Carga masiva')
+        self.client.force_login(crear_usuario('dn@x.co'))
+        self.assertNotContains(self.client.get(f"{reverse('dashboard_usuario')}?tab=centro-ayuda"), 'Carga masiva')
+
+    def test_con_sesion_la_ayuda_se_abre_dentro_del_panel(self):
+        from core.testing import crear_usuario
+        casos = [('donante', 'dashboard_usuario'), ('asistente', 'dashboard_asistente'), ('administrador', 'dashboard_administrador')]
+        for i, (rol, panel) in enumerate(casos):
+            self.client.force_login(crear_usuario(f'p{i}@x.co', rol=rol))
+            r = self.client.get(reverse('ayuda'))
+            self.assertRedirects(r, f"{reverse(panel)}?tab=centro-ayuda", fetch_redirect_response=False)
+            pagina = self.client.get(r['Location'])
+            self.assertContains(pagina, 'id="centro-ayuda"')
+            self.assertContains(pagina, 'Entrar a mi cuenta')
+
+    def test_navbar_del_inicio_enlaza_terminos_y_ayuda(self):
+        r = self.client.get(reverse('index'))
+        html = r.content.decode()
+        nav = html[html.index('class="site-nav-links"'):html.index('</nav>', html.index('class="site-nav-links"'))]
+        self.assertIn(reverse('terminos'), nav)
+        self.assertIn(reverse('ayuda'), nav)
+
+    def test_la_hoja_de_ayuda_solo_usa_colores_del_sistema(self):
+        """Colores fijos (#xxxxxx) no se adaptan al modo oscuro ni al alto contraste: se usan las variables."""
+        import re
+        from pathlib import Path
+        css = (Path(__file__).resolve().parents[1] / 'static' / 'assets' / 'css' / 'ayuda.css').read_text(encoding='utf-8')
+        self.assertEqual(re.findall(r'#[0-9a-fA-F]{3,8}\b', css), [])

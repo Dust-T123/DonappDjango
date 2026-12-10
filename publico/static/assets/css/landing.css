@@ -262,6 +262,7 @@ html[data-contrast="high"] .kpi-card, html[data-contrast="high"] .chart-card, ht
   .chart-grid { grid-template-columns: 1fr; }
   .gal-grid { grid-template-columns: repeat(3, 1fr); }
 }
+@media (max-width: 1120px) { .site-nav-inner { gap: .6rem; } .site-nav-links a { padding: .45rem .55rem; font-size: .84rem; } }
 @media (max-width: 900px) { .site-nav-links { display: none; } .site-nav-cta { margin-left: auto; } }
 @media (max-width: 640px) {
   .hero-video-content { padding-top: 4rem; }

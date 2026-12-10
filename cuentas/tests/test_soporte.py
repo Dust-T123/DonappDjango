@@ -49,6 +49,39 @@ class SoporteTests(TestCase):
     def test_solo_el_equipo_ve_la_bandeja(self):
         self.client.force_login(self.ana)
         self.assertEqual(self.client.get(reverse('soporte_bandeja')).status_code, 403)
+        self.assertNotContains(self.client.get(reverse('dashboard_usuario')), 'id="bandeja-tickets"')
+        self.client.force_login(self.asis)
+        self.assertContains(self.client.get(reverse('dashboard_asistente')), 'id="bandeja-tickets"')
+
+    def test_ayuda_y_contacto_se_abre_dentro_del_panel_de_cada_rol(self):
+        adm = crear_usuario('adm@x.co', rol='administrador')
+        casos = [(self.ana, 'dashboard_usuario'), (self.asis, 'dashboard_asistente'), (adm, 'dashboard_administrador')]
+        for usuario, panel in casos:
+            self.client.force_login(usuario)
+            r = self.client.get(reverse('soporte'))
+            self.assertRedirects(r, f"{reverse(panel)}?tab=ayuda-contacto", fetch_redirect_response=False)
+            pagina = self.client.get(r['Location'])
+            self.assertContains(pagina, 'id="ayuda-contacto"')
+            self.assertContains(pagina, reverse('soporte_crear'))
+
+    def test_crear_ticket_vuelve_al_panel_y_lo_lista(self):
+        self.client.force_login(self.ana)
+        r = self.crear()
+        self.assertRedirects(r, f"{reverse('dashboard_usuario')}?tab=ayuda-contacto", fetch_redirect_response=False)
+        self.assertContains(self.client.get(r['Location']), 'No me llega el código')
+
+    def test_la_bandeja_filtra_y_responde_dentro_del_panel(self):
+        self.client.force_login(self.ana); self.crear(); self.crear(asunto='Segundo ticket de prueba')
+        t = Ticket.objects.order_by('id').first()
+        self.client.force_login(self.asis)
+        r = self.client.get(reverse('soporte_bandeja'), {'estado': 'abierto'})
+        self.assertRedirects(r, f"{reverse('dashboard_asistente')}?tab=bandeja-tickets&t_estado=abierto", fetch_redirect_response=False)
+        self.assertContains(self.client.get(r['Location']), 'Segundo ticket de prueba')
+        r = self.client.post(reverse('soporte_responder', args=[t.pk]), {'respuesta': 'Revisa la carpeta de spam, por favor.'})
+        self.assertRedirects(r, f"{reverse('dashboard_asistente')}?tab=bandeja-tickets", fetch_redirect_response=False)
+        filtrado = self.client.get(f"{reverse('dashboard_asistente')}?tab=bandeja-tickets&t_estado=resuelto")
+        self.assertContains(filtrado, 'Revisa la carpeta de spam')
+        self.assertNotContains(filtrado, 'Segundo ticket de prueba')
 
     def test_respuesta_llega_por_correo_y_avisos_y_queda_final(self):
         self.client.force_login(self.ana); self.crear()

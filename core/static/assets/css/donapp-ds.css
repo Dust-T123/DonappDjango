@@ -27,7 +27,7 @@
   --ds-pure: #000000;
   --ds-focus: #1F5FFF;
 
-  --ds-btn-top: #3A74FF;
+  --ds-btn-top: #2D68F5;
   --ds-btn-bot: #1747D6;
   --ds-ok: #0E7A55;
   --ds-warn: #9A5B00;
@@ -82,7 +82,7 @@ html[data-theme="dark"] {
   --ds-raised: #101A3D;
   --ds-pure: #FFFFFF;
   --ds-focus: #8DB4FF;
-  --ds-btn-top: #3C76FF;
+  --ds-btn-top: #2D68F5;
   --ds-btn-bot: #1B4FE0;
   --ds-ok: #4FD8A4;
   --ds-warn: #FFC15C;
