@@ -18,3 +18,9 @@ def index(request):
 
 def terminos(request):
     return render(request, 'publico/terminos.html')
+
+
+def ayuda(request):
+    from .ayuda import SECCIONES, SECCIONES_EQUIPO
+    es_equipo = request.user.is_authenticated and request.user.rol in ('asistente', 'administrador')
+    return render(request, 'publico/ayuda.html', {'secciones': SECCIONES + (SECCIONES_EQUIPO if es_equipo else [])})

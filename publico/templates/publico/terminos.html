@@ -21,6 +21,7 @@
         <a href="{% url 'index' %}" class="tc-back-btn">
             <i class="fa-solid fa-arrow-left"></i> Volver al inicio
         </a>
+        <a href="{% url 'ayuda' %}" class="tc-back-btn"><i class="fa-solid fa-circle-question"></i> Ayuda</a>
     </header>
 
     {# ═══════════════ ÍNDICE DE NAVEGACIÓN ═══════════════ #}
@@ -33,11 +34,12 @@
             <a href="#sec-5">5. Uso de datos</a>
             <a href="#sec-6">6. Seguridad</a>
             <a href="#sec-7">7. Donaciones</a>
-            <a href="#sec-8">8. Roles</a>
+            <a href="#sec-8">8. Uso responsable</a>
             <a href="#sec-9">9. Menores</a>
             <a href="#sec-10">10. Cookies</a>
             <a href="#sec-11">11. Cambios</a>
             <a href="#sec-12">12. Contacto</a>
+            <a href="{% url 'ayuda' %}">¿Necesitas ayuda?</a>
         </div>
     </nav>
 
@@ -165,7 +167,7 @@
                         </tr>
                         <tr>
                             <td>Observación de visita</td>
-                            <td>Registro de seguimiento social por el equipo asistente</td>
+                            <td>Registro de seguimiento social por el equipo de la Fundación</td>
                             <td>No</td>
                         </tr>
                     </tbody>
@@ -284,11 +286,11 @@
                 </div>
                 <div class="accordion-item">
                     <button class="accordion-btn">
-                        <span><i class="fa-solid fa-users-gear accordion-icon"></i> Control de acceso por roles</span>
+                        <span><i class="fa-solid fa-users-gear accordion-icon"></i> Control de acceso</span>
                         <i class="fa-solid fa-chevron-down chevron"></i>
                     </button>
                     <div class="accordion-body">
-                        La plataforma implementa un sistema de roles (Donante, Asistente, Administrador). Cada rol tiene acceso exclusivamente a la información necesaria para cumplir sus funciones. Los datos sensibles de los solicitantes solo son visibles para el personal autorizado.
+                        Cada persona accede únicamente a la información necesaria para sus funciones. Los datos sensibles de los solicitantes solo son visibles para el personal autorizado de la Fundación.
                     </div>
                 </div>
                 <div class="accordion-item">
@@ -329,59 +331,50 @@
                 <li><i class="fa-solid fa-circle-check"></i> Las donaciones son voluntarias y el donante no recibirá contraprestación económica a cambio.</li>
                 <li><i class="fa-solid fa-circle-check"></i> El donante es responsable de que los bienes donados estén en buen estado, sean seguros y aptos para su uso.</li>
                 <li><i class="fa-solid fa-circle-check"></i> Donapp actúa como intermediario de coordinación, no como responsable directo de los bienes donados.</li>
-                <li><i class="fa-solid fa-circle-check"></i> El equipo asistente puede verificar y aprobar o rechazar solicitudes de donación según criterios de prioridad y necesidad.</li>
+                <li><i class="fa-solid fa-circle-check"></i> El equipo de la Fundación puede verificar y aprobar o rechazar solicitudes de donación según criterios de prioridad y necesidad.</li>
                 <li><i class="fa-solid fa-circle-check"></i> El lugar y fecha de entrega de las donaciones se coordina a través de los eventos registrados en la plataforma.</li>
                 <li><i class="fa-solid fa-circle-check"></i> Donapp se reserva el derecho de suspender publicaciones que contengan información falsa, engañosa o que atenten contra la dignidad de las personas.</li>
             </ul>
 
             <div class="tc-highlight">
                 <strong><i class="fa-solid fa-circle-info"></i> &nbsp;Sobre los estados de las donaciones</strong>
-                Cada donación en Donapp puede estar en estado <em>pendiente</em>, <em>en proceso</em> o <em>entregada</em>. El estado es actualizado por el equipo asistente o administrador y refleja el avance real del proceso.
+                Cada donación en Donapp puede estar en estado <em>pendiente</em>, <em>en proceso</em> o <em>entregada</em>. El estado es actualizado por el equipo de la Fundación o administrador y refleja el avance real del proceso.
             </div>
         </section>
 
-        {# 8. ROLES Y RESPONSABILIDADES #}
+        {# 8. USO RESPONSABLE #}
         <section class="tc-section" id="sec-8">
             <div class="tc-section-header">
                 <div class="tc-section-icon"><i class="fa-solid fa-users"></i></div>
                 <div>
                     <span class="tc-section-num">Artículo 8</span>
-                    <h2 class="tc-section-title">Roles de Usuario y Responsabilidades</h2>
+                    <h2 class="tc-section-title">Uso responsable de la plataforma</h2>
                 </div>
             </div>
-            <p>Donapp define tres roles de usuario, cada uno con permisos y responsabilidades específicas:</p>
+            <p>Quienes usan Donapp se comprometen a:</p>
 
             <div class="tc-accordion">
                 <div class="accordion-item">
                     <button class="accordion-btn">
-                        <span><i class="fa-solid fa-heart accordion-icon"></i> Donante / Solicitante</span>
+                        <span><i class="fa-solid fa-heart accordion-icon"></i> Personas que donan o solicitan ayuda</span>
                         <i class="fa-solid fa-chevron-down chevron"></i>
                     </button>
                     <div class="accordion-body">
-                        Puede registrarse en la plataforma, publicar donaciones, solicitar ayuda y participar en eventos. Un mismo usuario puede actuar como donante y solicitante simultáneamente. Es responsable de la veracidad de la información que publica y de cumplir los compromisos de entrega adquiridos.
+                        Pueden registrarse, publicar donaciones, solicitar ayuda y participar en eventos. Una misma persona puede donar y solicitar. Es responsable de la veracidad de la información que publica y de cumplir los compromisos de entrega acordados.
                     </div>
                 </div>
                 <div class="accordion-item">
                     <button class="accordion-btn">
-                        <span><i class="fa-solid fa-user-tie accordion-icon"></i> Asistente</span>
+                        <span><i class="fa-solid fa-shield-halved accordion-icon"></i> Equipo de la Fundación</span>
                         <i class="fa-solid fa-chevron-down chevron"></i>
                     </button>
                     <div class="accordion-body">
-                        Personal autorizado por la Corporación WALDORF. Tiene acceso a información detallada de los solicitantes para realizar seguimiento social. Es responsable de mantener la confidencialidad de los datos sensibles a los que tiene acceso y de registrar observaciones de manera ética y objetiva.
-                    </div>
-                </div>
-                <div class="accordion-item">
-                    <button class="accordion-btn">
-                        <span><i class="fa-solid fa-shield-halved accordion-icon"></i> Administrador</span>
-                        <i class="fa-solid fa-chevron-down chevron"></i>
-                    </button>
-                    <div class="accordion-body">
-                        Tiene acceso completo a la plataforma incluyendo gestión de usuarios, categorías, eventos y reportes. Es designado por la Corporación WALDORF y responde directamente ante esta por el uso que haga de las facultades administrativas.
+                        Personal autorizado por la Corporación WALDORF para gestionar la plataforma. Debe mantener la confidencialidad de los datos sensibles a los que acceda, registrar observaciones de manera ética y responder ante la Corporación por el uso de sus facultades.
                     </div>
                 </div>
             </div>
 
-            <p>El mal uso de cualquier rol, incluyendo el acceso no autorizado a información de otros usuarios, la publicación de contenido falso o el uso indebido de los datos, puede resultar en la suspensión inmediata de la cuenta y las acciones legales correspondientes.</p>
+            <p>El mal uso de la plataforma, incluyendo el acceso no autorizado a información de otras personas, la publicación de contenido falso o el uso indebido de los datos, puede resultar en la suspensión inmediata de la cuenta y las acciones legales correspondientes.</p>
         </section>
 
         {# 9. MENORES DE EDAD #}

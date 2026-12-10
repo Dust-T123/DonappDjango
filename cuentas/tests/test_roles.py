@@ -15,7 +15,7 @@ class RolInvalidoTests(TestCase):
     def test_no_puede_iniciar_sesion_y_se_le_explica_por_que(self):
         r = self.client.post(reverse('login'), {'email': 'mal@x.co', 'contrasena': 'Clave123*'})
         self.assertEqual(r.status_code, 200)
-        self.assertTrue('rol no válido' in r.content.decode())
+        self.assertTrue('acceso válido' in r.content.decode())
         self.assertNotIn('_auth_user_id', self.client.session)
 
     def test_con_la_sesion_ya_abierta_se_cierra_en_vez_de_rebotar_sin_fin(self):
@@ -24,7 +24,7 @@ class RolInvalidoTests(TestCase):
             self.client.force_login(self.u)
             r = self.client.get(reverse(url), follow=True)
             self.assertEqual(r.redirect_chain[-1][0], reverse('login'), url)       # termina en el login, sin bucle
-            self.assertTrue('rol no válido' in r.content.decode(), url)
+            self.assertTrue('acceso válido' in r.content.decode(), url)
             self.assertNotIn('_auth_user_id', self.client.session, url)
 
     def test_el_rol_correcto_sigue_funcionando(self):

@@ -12,3 +12,4 @@ from .administrador import (  # noqa: F401
 )
 
 from . import centro  # noqa: F401
+from .respaldo import respaldo_descargar  # noqa: F401

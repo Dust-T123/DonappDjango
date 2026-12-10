@@ -9,6 +9,10 @@ solo_administrador = rol_requerido('administrador')
 
 urlpatterns = [
     path('login/', views.login_view, name='login'),
+    path('soporte/', views.soporte_view, name='soporte'),
+    path('soporte/nuevo/', views.soporte_crear, name='soporte_crear'),
+    path('soporte/bandeja/', views.soporte_bandeja, name='soporte_bandeja'),
+    path('soporte/bandeja/<int:pk>/responder/', views.soporte_responder, name='soporte_responder'),
     path('login/exito/', views.login_exitoso, name='login_exitoso'),
     path('logout/', views.logout_view, name='logout'),
     path('registro/', views.registro_view, name='registro'),

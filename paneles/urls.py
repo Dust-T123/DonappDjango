@@ -13,6 +13,7 @@ urlpatterns = [
     path('stock/agregar/', inventario.stock_agregar, name='stock_agregar'),
     path('stock/<int:pk>/<str:accion>/', inventario.stock_accion, name='stock_accion'),
     # Centro Donapp
+    path('administrador/respaldo/', views.respaldo_descargar, name='adm_respaldo'),
     path('centro/resumen/', views.centro.resumen, name='centro_resumen'),
     path('centro/leer/', views.centro.leer, name='centro_leer'),
     path('centro/stock/', views.centro.stock_disponible, name='centro_stock'),

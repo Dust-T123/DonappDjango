@@ -21,7 +21,9 @@
         opts = opts || {};
         opts.credentials = 'same-origin';
         opts.headers = Object.assign({ 'X-CSRFToken': csrf(), 'X-Requested-With': 'XMLHttpRequest' }, opts.headers || {});
-        return fetch(C.base + path, opts).then(function (r) {
+        return fetch(C.base + path, opts).catch(function () {
+            throw { error: 'No se pudo conectar con el servidor: se cortó la conexión o el servidor se reinició mientras procesaba. Espera unos segundos, recarga la página (Ctrl+F5) y vuelve a intentarlo. Si se repite, el archivo puede ser demasiado grande (máximo 500 filas y 5 MB).' };
+        }).then(function (r) {
             return r.json().then(function (j) { if (!r.ok) throw j; return j; },
                 function () { throw { error: 'El servidor no respondió como se esperaba.' }; });
         });

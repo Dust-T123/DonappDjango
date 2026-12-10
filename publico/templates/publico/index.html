@@ -24,6 +24,8 @@
             <a href="#nosotros">Nosotros</a>
             <a href="#eventos">Eventos</a>
             <a href="#galeria">Galería</a>
+            <a href="#preguntas">Preguntas</a>
+            <a href="{% url 'ayuda' %}">Ayuda</a>
         </nav>
         <div class="site-nav-cta">
             <a class="btn btn-secondary btn-sm" href="{% url 'login' %}">Iniciar sesión</a>
@@ -258,6 +260,24 @@
         </div>
 
         <!-- ===== GALERÍA ===== -->
+        <!-- ===== PREGUNTAS FRECUENTES ===== -->
+        <section class="faq-section" id="preguntas" aria-labelledby="faq-title" data-reveal>
+            <style>
+                .faq-section{max-width:860px;margin:0 auto;padding:3rem 1rem}
+                .faq-section details{border:1px solid rgba(127,127,127,.35);border-radius:10px;margin:.6rem 0;padding:.2rem 1rem}
+                .faq-section summary{cursor:pointer;font-weight:700;padding:.8rem 0}
+                .faq-section summary:focus-visible,.faq-section a:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+                .faq-section p{margin:.2rem 0 1rem;line-height:1.7}
+            </style>
+            <div class="section-head rise"><span class="eyebrow">Resolvemos tus dudas</span><h2 class="section-title" id="faq-title">Preguntas frecuentes</h2></div>
+            <details><summary>¿Qué es Donapp?</summary><p>Es la plataforma de donaciones de la Corporación Educativa y Social WALDORF para la comunidad de Ciudad Bolívar: conecta a quienes quieren donar con quienes necesitan ayuda.</p></details>
+            <details><summary>¿Cómo puedo donar o pedir ayuda?</summary><p>Crea tu cuenta, inicia sesión y desde tu panel publica una donación o una solicitud. El equipo de la Fundación las revisa y te avisa por correo y en la plataforma cuando cambien de estado.</p></details>
+            <details><summary>¿Qué datos me piden y para qué?</summary><p>Los necesarios para identificarte y coordinar entregas. Están protegidos y solo los ve el personal autorizado. Puedes leer el detalle en los <a href="{% url 'terminos' %}">Términos y condiciones</a>.</p></details>
+            <details><summary>¿Qué hago si olvidé mi contraseña?</summary><p>En la pantalla de inicio de sesión usa «¿Olvidaste tu contraseña?». Te enviaremos un enlace al correo de tu cuenta.</p></details>
+            <details><summary>Me sale un mensaje de error, ¿qué hago?</summary><p>Revisa el <a href="{% url 'ayuda' %}">Centro de ayuda</a>: explica cada mensaje y su solución, sin necesidad de tener cuenta. Si no lo resuelve, desde tu cuenta puedes escribirnos en «Ayuda y contacto».</p></details>
+            <details><summary>¿Es accesible?</summary><p>Sí. Tiene un botón de accesibilidad para aumentar el texto, cambiar el contraste y el tema, y puede usarse solo con el teclado.</p></details>
+        </section>
+
         <section class="galeria-section" id="galeria" aria-labelledby="galeria-title" data-reveal>
             <div class="section-head rise">
                 <span class="eyebrow"><i class="fa-regular fa-images" aria-hidden="true"></i> Galería</span>
@@ -345,6 +365,10 @@
             <a href="https://www.ceswaldorf.org/" target="_blank">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i> ceswaldorf.org
             </a>
+            <p>
+                <a href="{% url 'ayuda' %}"><i class="fa-solid fa-circle-question"></i> Centro de ayuda</a> ·
+                <a href="{% url 'terminos' %}"><i class="fa-solid fa-file-contract"></i> Términos y condiciones</a>
+            </p>
         </div>
     </div>
     <div class="footer-bottom">

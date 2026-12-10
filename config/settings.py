@@ -179,3 +179,6 @@ if env.bool('HTTPS', default=False):
     SECURE_HSTS_SECONDS = 31536000
     SECURE_CONTENT_TYPE_NOSNIFF = True
     CSRF_TRUSTED_ORIGINS = env.list('CSRF_TRUSTED_ORIGINS', default=[])
+
+# Buzón del equipo para los tickets de soporte; si está vacío se avisa a los administradores activos.
+SOPORTE_EMAIL = env('SOPORTE_EMAIL', default='')

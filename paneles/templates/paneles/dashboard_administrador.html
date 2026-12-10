@@ -41,6 +41,14 @@
             </a></li>
             <li><a href="#reportes"   class="nav-link"><i class="fa-solid fa-file-pdf"></i><span> Reportes</span></a></li>
             <li><a href="#perfil"     class="nav-link"><i class="fa-solid fa-user-gear"></i><span> Mi Perfil</span></a></li>
+            <li><a href="{% url 'soporte' %}" class="nav-link"><i class="fa-solid fa-headset"></i><span> Ayuda y contacto</span></a></li>
+            <li>
+                <form action="{% url 'adm_respaldo' %}" method="POST" style="margin:0"
+                      onsubmit="return confirm('Se descargará una copia de TODOS los datos, incluidos datos personales. Guárdala en un lugar seguro y no la compartas. ¿Continuar?')">
+                    {% csrf_token %}
+                    <button type="submit" class="nav-link"><i class="fa-solid fa-database"></i><span> Copia de seguridad</span></button>
+                </form>
+            </li>
             <li><hr></li>
             <li>
                 <form action="{% url 'logout' %}" method="POST" style="margin:0">

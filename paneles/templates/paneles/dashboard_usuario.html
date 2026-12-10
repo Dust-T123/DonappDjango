@@ -22,6 +22,7 @@
         <li><a href="?tab=visitas"     class="nav-link {% if tab_activo == 'visitas' %}active{% endif %}"><i class="fa-solid fa-house-chimney-user"></i><span> Visitas Domiciliarias</span></a></li>
         <li><a href="?tab=eventos"     class="nav-link {% if tab_activo == 'eventos' %}active{% endif %}"><i class="fa-solid fa-calendar-days"></i><span> Eventos</span></a></li>
         <li><a href="?tab=perfil"      class="nav-link {% if tab_activo == 'perfil' %}active{% endif %}"><i class="fa-solid fa-user-gear"></i><span> Mi Perfil</span></a></li>
+        <li><a href="{% url 'soporte' %}" class="nav-link"><i class="fa-solid fa-headset"></i><span> Ayuda y contacto</span></a></li>
         <li><hr></li>
         <li>
             <form action="{% url 'logout' %}" method="POST" style="margin:0">

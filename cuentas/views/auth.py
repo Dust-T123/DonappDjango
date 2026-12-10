@@ -71,9 +71,9 @@ def login_view(request):
             _registrar_fallo(request, email)
             messages.error(request, 'No encontramos una cuenta con ese correo electrónico.')
         elif not usuario.is_active:
-            messages.error(request, 'Tu acceso ha sido restringido por el administrador.')
+            messages.error(request, 'Tu acceso ha sido restringido por la Fundación.')
         elif usuario.rol not in PANEL_POR_ROL:
-            messages.error(request, 'Tu cuenta tiene un rol no válido. Comunícate con el administrador.')
+            messages.error(request, 'Tu cuenta no tiene un acceso válido. Comunícate con la Fundación.')
         elif not usuario.check_password(contrasena):
             _registrar_fallo(request, email)
             messages.error(request, 'Contraseña incorrecta. Verifica tus credenciales.')
@@ -88,7 +88,7 @@ def login_view(request):
                     desafio.iniciar(request, usuario)
                 except Exception:
                     messages.error(request, 'No pudimos enviar el código de verificación a tu correo. '
-                                            'Inténtalo de nuevo en unos minutos o comunícate con el administrador.')
+                                            'Inténtalo de nuevo en unos minutos o comunícate con la Fundación.')
                     return render(request, 'cuentas/login.html')
                 messages.info(request, 'Por seguridad te enviamos un código de 6 dígitos a tu correo.')
                 return render(request, 'cuentas/login.html',
@@ -113,7 +113,7 @@ def _verificar_desafio(request):
         return render(request, 'cuentas/login.html', contexto)
     usuario = Usuario.objects.filter(pk=uid).first()
     if usuario is None or not usuario.is_active or usuario.rol not in PANEL_POR_ROL:
-        messages.error(request, 'Tu cuenta no puede iniciar sesión. Comunícate con el administrador.')
+        messages.error(request, 'Tu cuenta no puede iniciar sesión. Comunícate con la Fundación.')
         return render(request, 'cuentas/login.html')
     cache.delete(_claves_intentos(request, usuario.email)[0])
     login(request, usuario, backend=BACKEND)

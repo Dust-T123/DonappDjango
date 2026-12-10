@@ -20,3 +20,9 @@ Donante (donaciones, solicitudes, visitas), Asistente (gestión, stock, Centro D
 - Centro Donapp → Cargas: simular y luego cargar (máx. 500 filas por archivo, 5 MB), con progreso en segundo plano.
 - Las tablas grandes se paginan en el servidor (25 filas).
 - Límite conocido: el progreso de la carga vive en memoria del proceso; con varios procesos gunicorn usar Redis/Celery.
+
+## Copia de seguridad desde la aplicación
+El panel de administración tiene «Copia de seguridad»: descarga un `.json.gz` con todos los datos (una por minuto, queda en el log).
+Contiene datos personales y contraseñas cifradas: guárdala cifrada y fuera del servidor. Restaurar en una base vacía:
+`gunzip donapp_respaldo_*.json.gz && python manage.py migrate && python manage.py loaddata donapp_respaldo_*.json`.
+Para respaldos programados y grandes sigue siendo preferible `pg_dump` (`scripts/respaldo.sh`).

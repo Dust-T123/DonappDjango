@@ -173,3 +173,32 @@ class Bitacora(models.Model):
         db_table = 'core_bitacora'
         ordering = ['-id']
         verbose_name_plural = 'bitácora'
+
+
+TIPOS_TICKET = [('duda', 'Duda'), ('error', 'Algo no funciona'), ('sugerencia', 'Sugerencia'), ('otro', 'Otro')]
+ESTADOS_TICKET = [('abierto', 'Abierto'), ('en_revision', 'En revisión'), ('resuelto', 'Resuelto')]
+
+
+class Ticket(models.Model):
+    """Mensaje de soporte de una persona con cuenta; el equipo lo responde por correo y por avisos."""
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='tickets')
+    tipo = models.CharField(max_length=12, choices=TIPOS_TICKET, default='duda')
+    asunto = models.CharField(max_length=120)
+    mensaje = models.CharField(max_length=2000)
+    estado = models.CharField(max_length=12, choices=ESTADOS_TICKET, default='abierto')
+    respuesta = models.CharField(max_length=2000, blank=True, default='')
+    respondido_por = models.ForeignKey(Usuario, null=True, blank=True, on_delete=models.SET_NULL,
+                                       related_name='tickets_respondidos')
+    creado = models.DateTimeField(auto_now_add=True)
+    respondido_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'core_ticket'
+        ordering = ['-id']
+
+    @property
+    def numero(self):
+        return f'TCK-{self.pk:06d}'
+
+    def __str__(self):
+        return f'{self.numero} {self.asunto}'

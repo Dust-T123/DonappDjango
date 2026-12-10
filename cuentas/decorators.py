@@ -35,13 +35,11 @@ def rol_requerido(*roles):
                 # Rol que no existe (p. ej. 'Donante' con mayúscula, cargado a mano en la BD). Sin esto el
                 # usuario rebotaba entre su "panel" y el decorador en un bucle infinito de redirecciones.
                 logout(request)
-                messages.error(request, 'Tu cuenta tiene un rol no válido. Comunícate con el administrador.')
+                messages.error(request, 'Tu cuenta no tiene un acceso válido. Comunícate con la Fundación.')
                 return redirect('login')
             if request.user.rol not in roles:
                 logger.warning('Acceso denegado: usuario=%s rol=%s ruta=%s', request.user.pk, request.user.rol, request.path)
                 return render(request, 'core/acceso_denegado.html', {
-                    'rol_actual': ETIQUETA_ROL.get(request.user.rol, request.user.rol),
-                    'roles_permitidos': ' o '.join(ETIQUETA_ROL.get(r, r) for r in roles),
                     'panel_url': ruta_por_rol(request.user),
                 }, status=403)
             return vista(request, *args, **kwargs)
