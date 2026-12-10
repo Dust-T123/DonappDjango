@@ -92,7 +92,13 @@ class RolesYSesionesTests(TestCase):
         self.assertContains(r, 'Demasiados intentos')
 
     def test_login_correcto_reinicia_el_contador(self):
-        for _ in range(3):
+        # Con menos fallos que el umbral del código por correo (3), entrar bien reinicia la cuenta.
+        for _ in range(2):
+            self.client.post(reverse('login'), {'email': self.ana.email, 'contrasena': 'incorrecta'})
+        self.client.post(reverse('login'), {'email': self.ana.email, 'contrasena': CLAVE})
+        self.assertIn('_auth_user_id', self.client.session)
+        self.client.post(reverse('logout'))
+        for _ in range(2):  # sin reinicio serían 4 fallos y se pediría el código
             self.client.post(reverse('login'), {'email': self.ana.email, 'contrasena': 'incorrecta'})
         self.client.post(reverse('login'), {'email': self.ana.email, 'contrasena': CLAVE})
         self.assertIn('_auth_user_id', self.client.session)

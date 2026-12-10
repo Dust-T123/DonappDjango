@@ -5,6 +5,7 @@ proceso (suficiente para un servidor; con varios procesos habría que usar Redis
 Solo se permite una carga a la vez y solo quien la inició puede ver su resultado.
 """
 
+import logging
 import threading
 import uuid
 
@@ -12,6 +13,7 @@ from django.db import close_old_connections
 
 from . import carga
 
+logger = logging.getLogger(__name__)
 _LOCK = threading.Lock()
 _TRABAJOS = {}
 MAX_GUARDADOS = 20
@@ -38,7 +40,8 @@ def iniciar(hojas, actor, simular):
         except carga.ErrorDeCarga as e:
             estado.update(estado='error', error=str(e))
         except Exception as e:  # nunca dejar el trabajo colgado
-            estado.update(estado='error', error=f'Error inesperado: {e.__class__.__name__}')
+            logger.exception('Falló la carga masiva')
+            estado.update(estado='error', error=f'La carga falló por un error interno: {e.__class__.__name__}: {e}')
         finally:
             if not SINCRONO:
                 close_old_connections()

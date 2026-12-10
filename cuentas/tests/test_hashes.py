@@ -134,6 +134,8 @@ class NormalizarHashesTests(TestCase):
 @override_settings(PASSWORD_HASHERS=HASHERS_REALES)
 class LoginConContrasenasDeLaravelTests(TestCase):
     def setUp(self):
+        from django.core.cache import cache
+        cache.clear()                       # los fallos de otras pruebas activarían el código por correo
         self.ana = con_hash(crear_usuario('ana@x.co'), hash_php())
 
     def entrar(self, clave=CLAVE):

@@ -17,6 +17,19 @@
     <h2>¡Bienvenido de nuevo!</h2>
     <p class="subtitle">Ingresa tus credenciales para continuar</p>
 
+    {% if desafio %}
+    <form action="{% url 'login' %}" method="POST" class="form-container">
+        {% csrf_token %}
+        <p>Enviamos un código de 6 dígitos a <b>{{ correo_oculto }}</b>. Ingrésalo para confirmar que eres tú.</p>
+        <div class="input-group">
+            <label for="codigo"><i class="fa-solid fa-shield-halved"></i> Código de verificación</label>
+            <input type="text" name="codigo" id="codigo" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                   autocomplete="one-time-code" placeholder="000000" required autofocus>
+        </div>
+        <button type="submit" class="boton-moderno">Verificar y entrar</button>
+        <p><a href="{% url 'login' %}">Volver al inicio de sesión</a></p>
+    </form>
+    {% else %}
     <form action="{% url 'login' %}" method="POST" class="form-container">
         {% csrf_token %}
 
@@ -52,6 +65,7 @@
             <p>¿No tienes cuenta? <a href="{% url 'registro' %}">Regístrate aquí</a></p>
         </div>
     </form>
+    {% endif %}
 </div>
 
 {% endblock %}

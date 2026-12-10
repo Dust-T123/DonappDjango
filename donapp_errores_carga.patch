@@ -1,0 +1,52 @@
+diff --git a/paneles/centro/trabajos.py b/paneles/centro/trabajos.py
+index 4c2a1c6..96a5ea5 100644
+--- a/paneles/centro/trabajos.py
++++ b/paneles/centro/trabajos.py
+@@ -5,6 +5,7 @@ proceso (suficiente para un servidor; con varios procesos habría que usar Redis
+ Solo se permite una carga a la vez y solo quien la inició puede ver su resultado.
+ """
+ 
++import logging
+ import threading
+ import uuid
+ 
+@@ -12,6 +13,7 @@ from django.db import close_old_connections
+ 
+ from . import carga
+ 
++logger = logging.getLogger(__name__)
+ _LOCK = threading.Lock()
+ _TRABAJOS = {}
+ MAX_GUARDADOS = 20
+@@ -38,7 +40,8 @@ def iniciar(hojas, actor, simular):
+         except carga.ErrorDeCarga as e:
+             estado.update(estado='error', error=str(e))
+         except Exception as e:  # nunca dejar el trabajo colgado
+-            estado.update(estado='error', error=f'Error inesperado: {e.__class__.__name__}')
++            logger.exception('Falló la carga masiva')
++            estado.update(estado='error', error=f'La carga falló por un error interno: {e.__class__.__name__}: {e}')
+         finally:
+             if not SINCRONO:
+                 close_old_connections()
+diff --git a/paneles/static/assets/js/centro.js b/paneles/static/assets/js/centro.js
+index d5be089..80b2721 100644
+--- a/paneles/static/assets/js/centro.js
++++ b/paneles/static/assets/js/centro.js
+@@ -98,7 +98,7 @@
+         ({ guia: pintarGuia, avisos: pintarAvisos, pendientes: pintarPendientes, analisis: pintarAnalisis, cargas: pintarCargas })[t]();
+     }
+     function cuerpo(html) { $('#centro-body').innerHTML = html; }
+-    function error(e) { return '<div class="centro-vacio centro-critico">' + icono('critico') + ' ' + esc((e && e.error) || 'Ocurrió un error.') + '</div>'; }
++    function error(e) { return '<div class="centro-vacio centro-critico">' + icono('critico') + ' ' + esc(typeof e === 'string' ? e : (e && (e.error || e.message)) || 'Ocurrió un error sin detalle del servidor. Revisa tu conexión e inténtalo de nuevo.') + '</div>'; }
+ 
+     // ── resumen: guía + avisos ───────────────────────────────────────────────
+     function cargarResumen() {
+@@ -409,7 +409,7 @@
+         var caja = $('#centro-carga-res');
+         (function ciclo() {
+             api('carga/estado/' + id + '/').then(function (t) {
+-                if (t.estado === 'error') { caja.innerHTML = error(t.error); return; }
++                if (t.estado === 'error') { caja.innerHTML = error(t.error || 'La carga falló sin detalle.'); return; }
+                 if (t.estado === 'terminado') { mostrarCarga(t.informe); if (!simular) cargarResumen(); return; }
+                 var pct = t.total ? Math.round(100 * t.hecho / t.total) : 0;
+                 caja.innerHTML = '<div class="centro-vacio">Procesando en segundo plano… ' + t.hecho + ' de ' + t.total + ' filas (' + pct + '%)' +

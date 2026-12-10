@@ -1,0 +1,28 @@
+diff --git a/cuentas/tests/test_hashes.py b/cuentas/tests/test_hashes.py
+index 16effb6..c7b2faf 100644
+--- a/cuentas/tests/test_hashes.py
++++ b/cuentas/tests/test_hashes.py
+@@ -134,6 +134,8 @@ class NormalizarHashesTests(TestCase):
+ @override_settings(PASSWORD_HASHERS=HASHERS_REALES)
+ class LoginConContrasenasDeLaravelTests(TestCase):
+     def setUp(self):
++        from django.core.cache import cache
++        cache.clear()                       # los fallos de otras pruebas activarían el código por correo
+         self.ana = con_hash(crear_usuario('ana@x.co'), hash_php())
+ 
+     def entrar(self, clave=CLAVE):
+diff --git a/cuentas/views/auth.py b/cuentas/views/auth.py
+index 67ba762..2bf3b42 100644
+--- a/cuentas/views/auth.py
++++ b/cuentas/views/auth.py
+@@ -111,8 +111,8 @@ def _verificar_desafio(request):
+             usuario = Usuario.objects.filter(pk=pendiente['uid']).first()
+             contexto = {'desafio': True, 'correo_oculto': desafio.ocultar(usuario.email)} if usuario else {}
+         return render(request, 'cuentas/login.html', contexto)
+-    usuario = Usuario.objects.filter(pk=uid, is_active=True).first()
+-    if usuario is None or usuario.rol not in PANEL_POR_ROL:
++    usuario = Usuario.objects.filter(pk=uid).first()
++    if usuario is None or not usuario.is_active or usuario.rol not in PANEL_POR_ROL:
+         messages.error(request, 'Tu cuenta no puede iniciar sesión. Comunícate con el administrador.')
+         return render(request, 'cuentas/login.html')
+     cache.delete(_claves_intentos(request, usuario.email)[0])

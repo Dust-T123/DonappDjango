@@ -98,7 +98,7 @@
         ({ guia: pintarGuia, avisos: pintarAvisos, pendientes: pintarPendientes, analisis: pintarAnalisis, cargas: pintarCargas })[t]();
     }
     function cuerpo(html) { $('#centro-body').innerHTML = html; }
-    function error(e) { return '<div class="centro-vacio centro-critico">' + icono('critico') + ' ' + esc((e && e.error) || 'Ocurrió un error.') + '</div>'; }
+    function error(e) { return '<div class="centro-vacio centro-critico">' + icono('critico') + ' ' + esc(typeof e === 'string' ? e : (e && (e.error || e.message)) || 'Ocurrió un error sin detalle del servidor. Revisa tu conexión e inténtalo de nuevo.') + '</div>'; }
 
     // ── resumen: guía + avisos ───────────────────────────────────────────────
     function cargarResumen() {
@@ -409,7 +409,7 @@
         var caja = $('#centro-carga-res');
         (function ciclo() {
             api('carga/estado/' + id + '/').then(function (t) {
-                if (t.estado === 'error') { caja.innerHTML = error(t.error); return; }
+                if (t.estado === 'error') { caja.innerHTML = error(t.error || 'La carga falló sin detalle.'); return; }
                 if (t.estado === 'terminado') { mostrarCarga(t.informe); if (!simular) cargarResumen(); return; }
                 var pct = t.total ? Math.round(100 * t.hecho / t.total) : 0;
                 caja.innerHTML = '<div class="centro-vacio">Procesando en segundo plano… ' + t.hecho + ' de ' + t.total + ' filas (' + pct + '%)' +

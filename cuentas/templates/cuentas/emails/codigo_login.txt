@@ -1,0 +1,12 @@
+{% autoescape off %}Hola, {{ nombre }}
+
+Detectamos varios intentos fallidos al entrar a tu cuenta de Donapp.
+Para confirmar que eres tú, ingresa este código en la pantalla de inicio de sesión (válido por 10 minutos):
+
+    {{ codigo }}
+
+Si no fuiste tú, ignora este mensaje y considera cambiar tu contraseña.
+Por seguridad, no compartas este código con nadie.
+
+Equipo Donapp
+{% endautoescape %}

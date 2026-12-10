@@ -11,6 +11,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 
+from cuentas import desafio
 from cuentas.forms import DonappPasswordResetForm, DonappSetPasswordForm, RegistroForm
 from cuentas.models import Usuario
 from cuentas.utils import PANEL_POR_ROL, ruta_por_rol
@@ -49,6 +50,9 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect(ruta_por_rol(request.user))
 
+    if request.method == 'POST' and 'codigo' in request.POST:
+        return _verificar_desafio(request)
+
     if request.method == 'POST':
         email = request.POST.get('email', '').strip()
         contrasena = request.POST.get('contrasena', '')
@@ -78,12 +82,42 @@ def login_view(request):
             # y, si el hash era antiguo, lo re-hasheó con el preferido. Los hashes crudos de Laravel
             # ($2y$) se convierten UNA vez con `manage.py normalizar_hashes_laravel`; aquí no se aceptan
             # ni hashes crudos ni contraseñas en texto plano.
+            if cache.get(_claves_intentos(request, email)[0], 0) >= desafio.UMBRAL_DESAFIO:
+                # Muchos fallos recientes: además de la contraseña se exige un código enviado al correo.
+                try:
+                    desafio.iniciar(request, usuario)
+                except Exception:
+                    messages.error(request, 'No pudimos enviar el código de verificación a tu correo. '
+                                            'Inténtalo de nuevo en unos minutos o comunícate con el administrador.')
+                    return render(request, 'cuentas/login.html')
+                messages.info(request, 'Por seguridad te enviamos un código de 6 dígitos a tu correo.')
+                return render(request, 'cuentas/login.html',
+                              {'desafio': True, 'correo_oculto': desafio.ocultar(usuario.email)})
             _limpiar_fallos(request, email)
             login(request, usuario, backend=BACKEND)
             # Redirección directa según el rol del usuario autenticado
             return redirect(ruta_por_rol(usuario))
 
     return render(request, 'cuentas/login.html')
+
+
+def _verificar_desafio(request):
+    uid, motivo = desafio.verificar(request, request.POST.get('codigo', ''))
+    if uid is None:
+        messages.error(request, motivo)
+        pendiente = request.session.get(desafio.SESION)
+        contexto = {}
+        if pendiente:
+            usuario = Usuario.objects.filter(pk=pendiente['uid']).first()
+            contexto = {'desafio': True, 'correo_oculto': desafio.ocultar(usuario.email)} if usuario else {}
+        return render(request, 'cuentas/login.html', contexto)
+    usuario = Usuario.objects.filter(pk=uid).first()
+    if usuario is None or not usuario.is_active or usuario.rol not in PANEL_POR_ROL:
+        messages.error(request, 'Tu cuenta no puede iniciar sesión. Comunícate con el administrador.')
+        return render(request, 'cuentas/login.html')
+    cache.delete(_claves_intentos(request, usuario.email)[0])
+    login(request, usuario, backend=BACKEND)
+    return redirect(ruta_por_rol(usuario))
 
 
 @login_required
