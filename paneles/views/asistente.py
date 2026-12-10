@@ -16,6 +16,7 @@ from cuentas.views.usuarios import _donante_o_404
 from donaciones.models import Donacion, DonacionUsuario
 from paneles.centro import prioridad
 from paneles.paginacion import paginar
+from paneles.views.rendimiento import contexto_rendimiento
 from paneles.views.datos import _iso, _rank_prioridad, datos_gestion, ORDEN_PRIORIDAD
 from solicitudes.models import Solicitud
 
@@ -74,6 +75,7 @@ def dashboard_asistente(request):
         'edad_minima_nacimiento': fecha_hace_anios(14, timezone.localdate()),
         'ruta': RUTAS_ASISTENTE,
     }
+    contexto.update(contexto_rendimiento(request, False))
     return render(request, 'paneles/dashboard_asistente.html', contexto)
 
 

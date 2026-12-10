@@ -1,0 +1,12 @@
+<div id="rendimiento" class="tab-pane">
+    <h2 class="page-title"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Mi rendimiento y pendientes</h2>
+    <p class="page-subtitle">Qué hay por hacer hoy y cómo va el mes ({{ rd_m.nombre_mes }}). Cada cifra explica su porqué.</p>
+    <div class="card">
+        <h3>Lo que hay por hacer hoy</h3>
+        <table class="data-table"><thead><tr><th>Tarea</th><th>Cantidad</th><th>¿Por qué importa?</th></tr></thead><tbody>
+        {% for n, v, p in rd_operacion %}<tr><td>{{ n }}</td><td><strong>{{ v }}</strong></td><td>{{ p }}</td></tr>{% endfor %}
+        </tbody></table>
+    </div>
+    {% include 'paneles/partials/rendimiento_metas.html' %}
+    {% include 'paneles/partials/rendimiento_escasez.html' %}
+</div>

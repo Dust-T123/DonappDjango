@@ -1,6 +1,6 @@
 """Rendimiento mensual de Donapp: indicadores, metas y un resumen redactado para quien decide."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.db.models import Count, Sum
@@ -81,6 +81,9 @@ def calcular(anio, mes):
         'hogares_por_ayudar': len(por_ayudar),
         'antiguedad_max': max(antiguedades, default=0),
         'antiguedad_media': round(sum(antiguedades) / len(antiguedades)) if antiguedades else 0,
+        'items_entregados': list(entregas.values('donacion__categoria__nombre', 'donacion__descripcion')
+                                 .annotate(n=Sum('cantidad')).order_by('-n')[:8]),
+        'items_recibidos': list(don.values('categoria__nombre', 'descripcion').annotate(n=Sum('stock')).order_by('-n')[:8]),
         'mas_pedidas': list(sol.exclude(categoria__isnull=True).values('categoria__nombre')
                             .annotate(n=Count('id')).order_by('-n')[:5]),
     }
@@ -103,8 +106,87 @@ def evaluar(m, previo=None):
         if previo is not None and clave != 'antiguedad_max':
             cambio = round(valor - previo[clave], 1)
         filas.append({'clave': clave, 'nombre': nombre, 'unidad': unidad, 'valor': valor, 'meta': meta,
-                      'cumplida': ok, 'avance': avance, 'cambio': cambio, 'mayor': mayor})
+                      'cumplida': ok, 'avance': avance, 'cambio': cambio, 'mayor': mayor,
+                      'porque': _porque(clave, m, valor, meta, ok)})
     return filas, cumplidas
+
+
+def _porque(clave, m, valor, meta, ok):
+    """Explica la causa probable del resultado y qué hacer: todo número del informe lleva su «por qué»."""
+    if m['solicitudes_recibidas'] == 0 and clave != 'antiguedad_max':
+        return 'No hubo solicitudes este mes, así que no hay nada que medir todavía.'
+    if clave == 'tasa_resolucion':
+        if ok:
+            return (f'Se completaron {m["solicitudes_completadas"]} de las solicitudes gestionables '
+                    f'(las canceladas no cuentan): el equipo está respondiendo a tiempo.')
+        pesa = 'rechazos' if m['solicitudes_rechazadas'] > m['solicitudes_en_curso'] else 'solicitudes aún en curso'
+        return (f'Quedó por debajo de la meta ({valor:g} % frente a {meta:g} %). Lo que más pesa son los {pesa}: '
+                f'{m["solicitudes_rechazadas"]} rechazadas y {m["solicitudes_en_curso"]} sin completar. '
+                f'Conviene revisar pendientes y entregar las aprobadas.')
+    if clave == 'hogares_ayudados':
+        if ok:
+            return 'Las entregas y solicitudes completadas llegaron a suficientes hogares distintos.'
+        return (f'Solo {valor:g} hogares recibieron ayuda (meta {meta:g}). Causas típicas: poco stock aprobado '
+                f'({m["unidades_recibidas"]} unidades recibidas) o aprobadas sin entregar ({m["solicitudes_en_curso"]} en curso).')
+    if clave == 'unidades_entregadas':
+        if ok:
+            return 'Lo que llegó como donación se está entregando; el stock no se queda parado.'
+        return (f'Se entregaron {valor:g} unidades (meta {meta:g}) y se recibieron {m["unidades_recibidas"]}. '
+                f'Si hay stock disponible, el cuello de botella es la entrega; si no, faltan donaciones.')
+    if clave == 'unidades_recibidas':
+        if ok:
+            return 'Las donaciones aprobadas del mes cubren la meta de abastecimiento.'
+        return (f'Entraron {valor:g} unidades (meta {meta:g}); se rechazaron {m["donaciones_rechazadas"]} donaciones. '
+                f'Falta campaña de donaciones o hay rechazos que se pueden evitar orientando a los donantes.')
+    if clave == 'antiguedad_max':
+        if ok:
+            return 'Ninguna solicitud pendiente supera el tiempo máximo de espera acordado.'
+        return (f'Hay una solicitud esperando {valor:g} días (la media es {m["antiguedad_media"]}). '
+                f'Atiéndala primero: cada día extra de espera afecta a un hogar real.')
+    return ''
+
+
+def detalle(m):
+    """Cifras de apoyo del informe, cada una con su explicación."""
+    return [
+        ('Solicitudes recibidas', m['solicitudes_recibidas'],
+         'Es la demanda del mes: sirve para saber cuánta ayuda se pide frente a cuánta se puede dar.'),
+        ('Solicitudes rechazadas', m['solicitudes_rechazadas'],
+         'Se rechazan cuando no cumplen los requisitos o no hay stock apto. Muchas indican que hay que orientar mejor a quien pide.'),
+        ('Solicitudes canceladas', m['solicitudes_canceladas'],
+         'Las cancela la propia persona; no se cuentan contra la tasa de resolución porque no dependen del equipo.'),
+        ('Donaciones recibidas', m['donaciones_recibidas'],
+         'Solo cuentan las aprobadas o completadas: son las que realmente se convierten en ayuda.'),
+        ('Donaciones rechazadas', m['donaciones_rechazadas'],
+         'Se rechazan por estado, vencimiento o falta de datos. Si suben, hay que explicar mejor qué se puede donar.'),
+        ('Solicitudes pendientes hoy', m['pendientes'],
+         f'Son {m["unidades_pedidas"]} unidades por cubrir para {m["hogares_por_ayudar"]} hogares: el trabajo que queda por hacer.'),
+        ('Espera media (días)', m['antiguedad_media'],
+         'Promedio de días que llevan esperando las pendientes; si crece, la cola se está acumulando.'),
+    ]
+
+
+def operacion():
+    """Vista operativa (equipo de apoyo): qué hay que hacer hoy y por qué importa."""
+    ahora = timezone.now()
+    pend = Solicitud.objects.filter(estado='pendiente')
+    viejas = pend.filter(fecha_creacion__lt=ahora - timedelta(days=7)).count()
+    aprobadas = Solicitud.objects.filter(estado='aprobada').count()
+    por_aprobar = Donacion.objects.filter(estado='pendiente').count()
+    fecha_vieja = pend.order_by('fecha_creacion').values_list('fecha_creacion', flat=True).first()
+    dias = (ahora - fecha_vieja).days if fecha_vieja else 0
+    return [
+        ('Solicitudes por revisar', pend.count(),
+         'Cada una es un hogar esperando respuesta. Revisarlas pronto evita que se acumulen.'),
+        ('Pendientes hace más de 7 días', viejas,
+         'Llevan una semana sin respuesta; son las primeras que conviene resolver.' if viejas else 'Nada se está quedando atrás.'),
+        ('Espera de la más antigua (días)', dias,
+         'Marca el peor caso de espera: si baja, la cola se está resolviendo bien.'),
+        ('Aprobadas por entregar', aprobadas,
+         'Ya tienen stock reservado: falta entregarlas para que la ayuda llegue y el stock se libere.' if aprobadas else 'No hay entregas atrasadas.'),
+        ('Donaciones por revisar', por_aprobar,
+         'Mientras no se aprueben no suman al stock, y las solicitudes no pueden cubrirse con ellas.'),
+    ]
 
 
 def _n(cantidad, uno, varios):
@@ -145,6 +227,13 @@ def redactar(m, filas, cumplidas):
         else:
             txt += ' ¡Todas las metas se cumplieron!'
         p.append(txt)
+    if m['items_entregados']:
+        p.append('Ítems entregados: ' + ', '.join(
+            f'{i["n"]} {i["donacion__descripcion"]} ({i["donacion__categoria__nombre"] or "sin categoría"})'
+            for i in m['items_entregados']) + '.')
+    if m['items_recibidos']:
+        p.append('Ítems recibidos en stock: ' + ', '.join(
+            f'{i["n"]} {i["descripcion"]} ({i["categoria__nombre"] or "sin categoría"})' for i in m['items_recibidos']) + '.')
     if m['mas_pedidas']:
         p.append('Lo más pedido: ' + ', '.join(f'{c["categoria__nombre"]} ({c["n"]})' for c in m['mas_pedidas']) + '.')
     return p

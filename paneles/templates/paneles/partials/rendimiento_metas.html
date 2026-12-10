@@ -1,0 +1,13 @@
+<div class="card">
+    <h3>Metas del mes: {{ rd_cumplidas }} de {{ rd_total }} cumplidas</h3>
+    <table class="data-table"><thead><tr><th>Indicador</th><th>Resultado</th><th>Meta</th><th>Vs. mes anterior</th><th>Estado</th><th>¿Por qué?</th></tr></thead><tbody>
+    {% for f in rd_filas %}
+    <tr><td>{{ f.nombre }}</td><td>{{ f.valor }} {{ f.unidad }}</td>
+        <td>{% if f.mayor %}≥{% else %}≤{% endif %} {{ f.meta }} {{ f.unidad }}</td>
+        <td>{% if f.cambio is None %}–{% elif f.cambio > 0 %}+{{ f.cambio }}{% else %}{{ f.cambio }}{% endif %}</td>
+        <td>{% if f.cumplida %}<strong style="color:var(--tone-green-ink)">✔ Cumplida</strong>{% else %}<strong style="color:var(--tone-red-ink)">✘ Por mejorar</strong>{% endif %}</td>
+        <td>{{ f.porque }}</td></tr>
+    {% endfor %}
+    </tbody></table>
+    <p><small>Metas ajustables en <code>METAS_RENDIMIENTO</code> (config/settings.py). Resueltas = completadas / (recibidas − canceladas).</small></p>
+</div>

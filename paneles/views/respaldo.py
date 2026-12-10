@@ -11,6 +11,8 @@ from django.core.cache import cache
 from django.core.management import call_command
 from django.http import HttpResponse
 from django.shortcuts import redirect
+
+from paneles.centro import respaldo_aviso
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -97,6 +99,8 @@ def respaldo_descargar(request):
         return redirect('dashboard_administrador')
     logger.warning('Copia de seguridad descargada por usuario=%s secciones=%s sin_claves=%s',
                    request.user.pk, ','.join(secciones), quitar_claves)
+    if len(secciones) == len(SECCIONES):   # solo la copia completa reinicia el reloj del aviso
+        respaldo_aviso.registrar(request.user)
     tipo = 'completa' if len(secciones) == len(SECCIONES) else 'parcial'
     nombre = f'donapp_respaldo_{tipo}_{timezone.localtime():%Y%m%d_%H%M}.json.gz'
     respuesta = HttpResponse(gzip.compress(contenido.encode('utf-8')), content_type='application/gzip')

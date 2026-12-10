@@ -1,0 +1,26 @@
+<div id="rendimiento" class="tab-pane">
+    <h2 class="page-title"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Rendimiento del mes</h2>
+    <p class="page-subtitle">Informe de <strong>{{ rd_m.nombre_mes }}</strong> · generado el {{ rd_generado|date:"d/m/Y H:i" }}. Cada cifra explica su porqué.</p>
+    {% if rd_invalido %}<p role="alert" style="color:var(--tone-red-ink);font-weight:700">El mes pedido no es válido; se muestra el mes actual.</p>{% endif %}
+    <form method="get" action="#rendimiento" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0">
+        <label for="rd-mes">Mes:</label>
+        <select id="rd-mes" name="mes" onchange="this.form.submit()">
+            {% for v, t in rd_meses %}<option value="{{ v }}" {% if v == rd_mes %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+        <noscript><button type="submit" class="btn btn-secondary">Ver</button></noscript>
+        <a class="btn btn-secondary" href="{% url 'rendimiento' %}?mes={{ rd_mes }}&formato=csv">Descargar CSV</a>
+        <button type="button" class="btn btn-secondary" onclick="window.print()">Imprimir / PDF</button>
+    </form>
+    <div class="card">
+        <h3>Resumen</h3>
+        {% for p in rd_resumen %}<p>{{ p }}</p>{% endfor %}
+    </div>
+    {% include 'paneles/partials/rendimiento_metas.html' %}
+    <div class="card">
+        <h3>Cifras de apoyo</h3>
+        <table class="data-table"><thead><tr><th>Cifra</th><th>Valor</th><th>¿Por qué importa?</th></tr></thead><tbody>
+        {% for n, v, p in rd_detalle %}<tr><td>{{ n }}</td><td><strong>{{ v }}</strong></td><td>{{ p }}</td></tr>{% endfor %}
+        </tbody></table>
+    </div>
+    {% include 'paneles/partials/rendimiento_escasez.html' %}
+</div>

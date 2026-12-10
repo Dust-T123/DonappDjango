@@ -10,7 +10,9 @@ from categorias.models import Categoria
 from core.utils import fecha_hace_anios
 from cuentas.decorators import rol_requerido
 from cuentas.models import CorreccionDatos, Usuario
+from paneles.centro import respaldo_aviso
 from paneles.paginacion import paginar
+from paneles.views.rendimiento import contexto_rendimiento
 from paneles.views.datos import _iso, _rank_prioridad, datos_gestion, ORDEN_PRIORIDAD
 
 
@@ -73,4 +75,6 @@ def dashboard_administrador(request):
         'edad_minima_nacimiento': fecha_hace_anios(14, timezone.localdate()),
         'ruta': RUTAS_ADMIN,
     }
+    contexto.update(contexto_rendimiento(request, True))
+    contexto['aviso_respaldo'] = respaldo_aviso.avisar(request.user)
     return render(request, 'paneles/dashboard_administrador.html', contexto)

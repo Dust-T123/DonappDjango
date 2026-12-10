@@ -17,7 +17,9 @@ from solicitudes.models import Solicitud
 from visitas.models import ESTADOS_ACTIVOS_VISITA, VisitaDomiciliaria, VisitaObservacion
 
 
-TABS = ('inicio', 'donaciones', 'solicitudes', 'visitas', 'eventos', 'perfil', 'centro-ayuda', 'ayuda-contacto')
+from paneles.centro import impacto
+
+TABS = ('inicio', 'donaciones', 'solicitudes', 'visitas', 'eventos', 'perfil', 'centro-ayuda', 'ayuda-contacto', 'granito')
 
 ESTADOS_FILTRO = [('pendiente', 'Pendiente'), ('aprobada', 'Aprobada'), ('rechazada', 'Rechazada'),
                   ('completada', 'Completada'), ('cancelada', 'Cancelada')]
@@ -119,5 +121,6 @@ def dashboard_usuario(request):
         'categorias': categorias, 'eventos': eventos,
         'mis_visitas': mis_visitas, 'visita_activa': visita_activa, 'stats': stats,
         'mis_correcciones': CorreccionDatos.objects.filter(solicitante=usuario).order_by('-id'),
+        'impacto': impacto.impacto(usuario, timezone.localdate().year, timezone.localdate().month),
         'estados_filtro': ESTADOS_FILTRO, 'hoy': timezone.localdate(),
     })

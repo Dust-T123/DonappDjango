@@ -1,0 +1,19 @@
+<div class="card">
+    <h3>Cuando muchas personas piden lo mismo</h3>
+    <p>Donapp propone un <strong>turno justo</strong>: primero la prioridad verificada por visita, luego quien no recibió esa categoría en los últimos {{ rd_dias_descanso }} días, después la antigüedad y por último lo que cubre a más hogares. Es una guía; decide el equipo.</p>
+    {% for c in rd_escasez %}
+    <section style="border:1px solid var(--border);border-radius:10px;padding:4px 16px 12px;margin:12px 0">
+        <h4>{{ c.categoria }}: piden {{ c.pedido }}, hay {{ c.stock }} ({{ c.cobertura }} % cubierto)</h4>
+        <p><strong>¿Por qué?</strong> {{ c.texto }}</p>
+        {% if c.cola %}<details><summary>Ver turnos ({{ c.hogares }} hogares en espera)</summary>
+        <table class="data-table"><thead><tr><th>Turno</th><th>Solicitante</th><th>Pide</th><th>Prioridad</th><th>Espera</th><th>Cupo sugerido</th></tr></thead><tbody>
+        {% for f in c.cola %}<tr><td>{{ f.turno }}</td><td>{{ f.solicitante.nombre }} {{ f.solicitante.apellido }}{% if f.descanso %} <small>(recibió hace poco)</small>{% endif %}</td>
+            <td>{{ f.solicitud.cantidad }}</td><td>{{ f.prioridad }}</td><td>{{ f.dias }} d</td>
+            <td>{% if f.atendida %}{{ f.asignar }}{% else %}En espera{% endif %}</td></tr>{% endfor %}
+        </tbody></table>
+        {% if c.mas %}<p><small>… y {{ c.mas }} solicitud(es) más.</small></p>{% endif %}</details>{% endif %}
+    </section>
+    {% empty %}<p>Por ahora ninguna categoría tiene más demanda que stock.</p>{% endfor %}
+    <h3>Recomendaciones</h3>
+    <ul>{% for r in rd_recomendaciones %}<li>{{ r }}</li>{% endfor %}</ul>
+</div>

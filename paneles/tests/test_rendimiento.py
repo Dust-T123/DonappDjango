@@ -63,15 +63,62 @@ class RendimientoTests(TestCase):
         filas, cumplidas = rendimiento.evaluar(m)
         self.assertIn('no hay actividad', ' '.join(rendimiento.redactar(m, filas, cumplidas)))
 
-    def test_vista_solo_para_el_equipo_y_csv(self):
+    def test_cada_indicador_explica_su_porque(self):
+        hoy = timezone.localdate()
+        m = rendimiento.calcular(hoy.year, hoy.month)
+        filas, _ = rendimiento.evaluar(m)
+        self.assertTrue(all(f['porque'] for f in filas))
+        self.assertTrue(all(d[2] for d in rendimiento.detalle(m)))
+        self.assertTrue(all(d[2] for d in rendimiento.operacion()))
+
+    def test_ruta_vieja_redirige_al_panel_y_exporta_csv(self):
         self.client.force_login(self.a)
         self.assertEqual(self.client.get(reverse('rendimiento')).status_code, 403)
         self.client.force_login(crear_usuario('eq@x.co', rol='asistente'))
-        self.assertEqual(self.client.get(reverse('rendimiento')).status_code, 200)
-        self.assertEqual(self.client.get(reverse('rendimiento'), {'mes': 'basura'}).status_code, 200)
+        r = self.client.get(reverse('rendimiento'))
+        self.assertRedirects(r, reverse('dashboard_asistente') + '#rendimiento', fetch_redirect_response=False)
         r = self.client.get(reverse('rendimiento'), {'formato': 'csv'})
         self.assertIn('text/csv', r['Content-Type'])
         self.assertIn('Hogares ayudados', r.content.decode())
+
+    def test_paneles_dentro_del_dashboard(self):
+        self.client.force_login(crear_usuario('ad@x.co', rol='administrador'))
+        r = self.client.get(reverse('dashboard_administrador'), {'mes': 'basura'})
+        self.assertContains(r, 'id="rendimiento"')
+        self.assertContains(r, 'Cifras de apoyo')
+        self.client.force_login(crear_usuario('as@x.co', rol='asistente'))
+        r = self.client.get(reverse('dashboard_asistente'))
+        self.assertContains(r, 'Lo que hay por hacer hoy')
+        self.assertNotContains(r, 'Cifras de apoyo')
+
+
+class AvisoRespaldoTests(TestCase):
+    def setUp(self):
+        self.admin = crear_usuario('adm@x.co', rol='administrador')
+
+    def test_sin_copias_avisa_y_no_repite(self):
+        from cuentas.models import Notificacion
+        from paneles.centro import respaldo_aviso
+        self.assertIn('ninguna copia', respaldo_aviso.avisar(self.admin)[0])
+        respaldo_aviso.avisar(self.admin)
+        self.assertEqual(Notificacion.objects.filter(clave='respaldo-debido').count(), 1)
+
+    def test_copia_reciente_esta_al_dia_y_antigua_avisa(self):
+        from cuentas.models import Notificacion
+        from paneles.centro import respaldo_aviso
+        respaldo_aviso.registrar(self.admin)
+        self.assertEqual(respaldo_aviso.motivos(), [])
+        Notificacion.objects.filter(clave='respaldo-hecho').update(creada=timezone.now() - timedelta(days=9))
+        self.assertIn('Hace 9 días', respaldo_aviso.motivos()[0])
+
+    def test_descargar_copia_completa_reinicia_el_aviso(self):
+        from paneles.centro import respaldo_aviso
+        from paneles.views.respaldo import SECCIONES
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse('dashboard_administrador')), 'Toca hacer una copia')
+        r = self.client.post(reverse('adm_respaldo'), {'secciones': list(SECCIONES)})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(respaldo_aviso.motivos(), [])
 
 
 class EscasezTests(TestCase):
@@ -121,9 +168,50 @@ class EscasezTests(TestCase):
 class RendimientoMenuTests(TestCase):
     def test_el_equipo_ve_el_enlace_en_su_menu_y_el_donante_no(self):
         from core.testing import crear_usuario
-        enlace = reverse('rendimiento')
+        enlace = '#rendimiento'
         for rol, panel in (('administrador', 'dashboard_administrador'), ('asistente', 'dashboard_asistente')):
             self.client.force_login(crear_usuario(f'{rol}@x.co', rol=rol))
             self.assertContains(self.client.get(reverse(panel)), f'href="{enlace}"')
         self.client.force_login(crear_usuario('dn@x.co'))
         self.assertNotContains(self.client.get(reverse('dashboard_usuario')), f'href="{enlace}"')
+
+
+class GranitoTests(TestCase):
+    def test_aporte_personal_en_primera_persona(self):
+        from paneles.centro import impacto
+        from donaciones.models import DonacionUsuario
+        cat = Categoria.objects.create(nombre='Ropa')
+        yo, otro = donante('yo@x.co', doc='5001'), donante('ot@x.co', doc='5002')
+        lote = Donacion.objects.create(descripcion='Abrigo', stock=3, estado='aprobada', categoria=cat)
+        DonacionUsuario.objects.create(donante=yo, donacion=lote)
+        s = Solicitud.objects.create(descripcion='Abrigo', solicitante=otro, categoria=cat, cantidad=2, estado='completada')
+        AsignacionStock.objects.create(solicitud=s, donacion=lote, cantidad=2, estado='entregada')
+        hoy = timezone.localdate()
+        d = impacto.impacto(yo, hoy.year, hoy.month)
+        self.assertEqual((d['donaciones'], d['unidades_donadas'], d['familias']), (1, 5, 1))
+        self.assertIn('doné 5 unidades', d['frases'][0])
+        self.assertIn('ayudé a 1 familia', d['frases'][0])
+        r = impacto.impacto(otro, hoy.year, hoy.month)
+        self.assertEqual(r['unidades_recibidas'], 2)
+        self.assertIn('Gracias a Donapp y CES Waldorf', ' '.join(r['frases']))
+
+    def test_pestana_visible_para_quien_dona(self):
+        self.client.force_login(donante('d@x.co', doc='5003'))
+        r = self.client.get(reverse('dashboard_usuario'), {'tab': 'granito'})
+        self.assertContains(r, 'Mi granito de arena')
+
+    def test_los_informes_nombran_los_items(self):
+        from paneles.centro import impacto
+        from donaciones.models import DonacionUsuario
+        cat = Categoria.objects.create(nombre='Calzado')
+        yo, otro = donante('y2@x.co', doc='6001'), donante('o2@x.co', doc='6002')
+        lote = Donacion.objects.create(descripcion='Botas', stock=1, estado='aprobada', categoria=cat)
+        DonacionUsuario.objects.create(donante=yo, donacion=lote)
+        s = Solicitud.objects.create(descripcion='Botas', solicitante=otro, categoria=cat, cantidad=2, estado='completada')
+        AsignacionStock.objects.create(solicitud=s, donacion=lote, cantidad=2, estado='entregada')
+        hoy = timezone.localdate()
+        self.assertIn('Botas', ' '.join(impacto.impacto(yo, hoy.year, hoy.month)['frases']))
+        self.assertIn('Botas', ' '.join(impacto.impacto(otro, hoy.year, hoy.month)['frases']))
+        m = rendimiento.calcular(hoy.year, hoy.month)
+        filas, c = rendimiento.evaluar(m)
+        self.assertIn('Botas', ' '.join(rendimiento.redactar(m, filas, c)))

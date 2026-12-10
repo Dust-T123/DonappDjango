@@ -43,7 +43,7 @@
             </a></li>
             <li><a href="#reportes"   class="nav-link"><i class="fa-solid fa-file-pdf"></i><span> Reportes</span></a></li>
             <li><a href="#perfil"     class="nav-link"><i class="fa-solid fa-user-gear"></i><span> Mi Perfil</span></a></li>
-            <li><a href="{% url 'rendimiento' %}" class="nav-link"><i class="fa-solid fa-chart-line"></i><span> Rendimiento del mes</span></a></li>
+            <li><a href="#rendimiento" class="nav-link"><i class="fa-solid fa-chart-line"></i><span> Rendimiento del mes</span></a></li>
             <li><a href="#centro-ayuda" class="nav-link"><i class="fa-solid fa-circle-question"></i><span> Centro de ayuda</span></a></li>
             <li><a href="#ayuda-contacto" class="nav-link"><i class="fa-solid fa-headset"></i><span> Ayuda y contacto</span></a></li>
             {% tickets_abiertos as n_tickets %}
@@ -67,6 +67,7 @@
 
         {# ── DASHBOARD ── #}
         <div id="dashboard" class="tab-pane active">
+            {% if aviso_respaldo %}<div class="card" role="alert" style="border-left:6px solid var(--tone-red-ink)"><strong><i class="fa-solid fa-triangle-exclamation"></i> Toca hacer una copia de seguridad.</strong><ul>{% for r in aviso_respaldo %}<li>{{ r }}</li>{% endfor %}</ul><button type="button" class="btn btn-primary" onclick="abrirRespaldo(this)">Hacer copia ahora</button></div>{% endif %}
             <h1 class="page-title">Bienvenid@, {{ yo.nombre }} 👋</h1>
             <p class="text-muted">
                 <i class="fa-solid fa-shield-halved"></i>
@@ -271,6 +272,7 @@
         {% include 'paneles/partials/pane_visitas.html' %}
 
         {% include 'paneles/partials/pane_reportes.html' %}
+        {% include 'paneles/partials/pane_rendimiento_admin.html' %}
 
         {# ── PERFIL ── #}
         <div id="perfil" class="tab-pane">

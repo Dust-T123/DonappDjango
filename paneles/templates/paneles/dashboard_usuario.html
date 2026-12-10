@@ -22,6 +22,7 @@
         <li><a href="?tab=solicitudes" class="nav-link {% if tab_activo == 'solicitudes' %}active{% endif %}"><i class="fa-solid fa-clipboard-list"></i><span> Mis Solicitudes</span></a></li>
         <li><a href="?tab=visitas"     class="nav-link {% if tab_activo == 'visitas' %}active{% endif %}"><i class="fa-solid fa-house-chimney-user"></i><span> Visitas Domiciliarias</span></a></li>
         <li><a href="?tab=eventos"     class="nav-link {% if tab_activo == 'eventos' %}active{% endif %}"><i class="fa-solid fa-calendar-days"></i><span> Eventos</span></a></li>
+        <li><a href="?tab=granito"     class="nav-link {% if tab_activo == 'granito' %}active{% endif %}"><i class="fa-solid fa-seedling"></i><span> Mi granito de arena</span></a></li>
         <li><a href="?tab=perfil"      class="nav-link {% if tab_activo == 'perfil' %}active{% endif %}"><i class="fa-solid fa-user-gear"></i><span> Mi Perfil</span></a></li>
         <li><a href="?tab=centro-ayuda"   class="nav-link {% if tab_activo == 'centro-ayuda' %}active{% endif %}"><i class="fa-solid fa-circle-question"></i><span> Centro de ayuda</span></a></li>
         <li><a href="?tab=ayuda-contacto" class="nav-link {% if tab_activo == 'ayuda-contacto' %}active{% endif %}"><i class="fa-solid fa-headset"></i><span> Ayuda y contacto</span></a></li>
@@ -404,6 +405,24 @@
     </div></div>
 
     {# ══ PERFIL ══ #}
+    <div id="granito" class="tab-pane {% if tab_activo == 'granito' %}active{% endif %}">
+        <h2 class="page-title"><i class="fa-solid fa-seedling" aria-hidden="true"></i> Mi granito de arena</h2>
+        <p class="page-subtitle">Tu aporte en {{ impacto.nombre_mes }}.</p>
+        <div class="card">
+            {% for f in impacto.frases %}<p style="font-size:1.15rem">{{ f }}</p>{% endfor %}
+            <table class="data-table"><thead><tr><th>Cifra</th><th>Valor</th><th>¿Por qué?</th></tr></thead><tbody>
+                <tr><td>Donaciones aprobadas</td><td><strong>{{ impacto.donaciones }}</strong></td><td>Solo cuentan las que el equipo aprobó: son las que llegan a quien las necesita.</td></tr>
+                <tr><td>Unidades donadas</td><td><strong>{{ impacto.unidades_donadas }}</strong></td><td>Suma lo que sigue disponible y lo que ya se entregó de tus donaciones.</td></tr>
+                <tr><td>Familias ayudadas</td><td><strong>{{ impacto.familias }}</strong></td><td>Hogares distintos que recibieron algo de lo que donaste.</td></tr>
+                <tr><td>Unidades que conseguí</td><td><strong>{{ impacto.unidades_recibidas }}</strong></td><td>Lo que recibiste este mes por tus solicitudes ya entregadas.</td></tr>
+            </tbody></table>
+            {% if impacto.items_donados %}<h3>Ítems que doné</h3><table class="data-table"><thead><tr><th>Ítem</th><th>Categoría</th><th>Cantidad</th><th>Ya entregado</th></tr></thead><tbody>
+                {% for i in impacto.items_donados %}<tr><td>{{ i.descripcion }}</td><td>{{ i.categoria }}</td><td>{{ i.cantidad }}</td><td>{{ i.entregado }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+            {% if impacto.items_recibidos %}<h3>Ítems que conseguí</h3><table class="data-table"><thead><tr><th>Ítem</th><th>Categoría</th><th>Cantidad</th></tr></thead><tbody>
+                {% for i in impacto.items_recibidos %}<tr><td>{{ i.descripcion }}</td><td>{{ i.categoria }}</td><td>{{ i.cantidad }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+        </div>
+    </div>
+
     <div id="perfil" class="tab-pane {% if tab_activo == 'perfil' %}active{% endif %}">
         <h2 class="page-title">Mi Perfil</h2>
         <p class="page-subtitle">Actualiza tu información personal y contraseña.</p>
