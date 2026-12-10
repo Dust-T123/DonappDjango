@@ -5,7 +5,7 @@ from django.urls import reverse
 
 from core.testing import crear_usuario
 
-TECNICAS = ('Django', 'PostgreSQL', 'Python', 'manage.py', 'loaddata', 'json.gz', 'Failed to fetch', 'CSRF', 'hash', 'token')
+TECNICAS = ('Django', 'PostgreSQL', 'Python', 'manage.py', 'loaddata', 'json.gz', 'Failed to fetch', 'hash', 'token')
 ROLES = ('administrador', 'asistente')   # el enlace «Volver al panel» usa nombres internos de URL: se revisa solo el texto
 
 

@@ -76,4 +76,5 @@ class CargaSegundoPlanoTests(Base):
             trabajo = self.iniciar().json()['trabajo']
         t = self.client.get(reverse('centro_carga_estado', args=[trabajo])).json()
         self.assertEqual(t['estado'], 'error')
-        self.assertIn('boom', t['error'])
+        self.assertIn('problema del sistema', t['error'])
+        self.assertNotIn('boom', t['error'])   # el detalle técnico queda en el registro, no en pantalla
