@@ -1,0 +1,77 @@
+{% extends 'core/layouts/app.html' %}
+{% load static %}
+{% block title %}Ayuda – Donapp{% endblock %}
+{% block styles %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'assets/css/ayuda.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="ay-wrap" id="contenido">
+    <nav class="ay-nav" aria-label="Navegación">
+        <a href="{% url 'index' %}"><i class="fa-solid fa-arrow-left"></i> Inicio</a>
+        <a href="{% url 'login' %}">Iniciar sesión</a>
+        <a href="{% url 'terminos' %}">Términos y condiciones</a>
+        {% if not request.user.is_authenticated %}<a href="{% url 'registro' %}">Registrarse</a>{% endif %}
+    </nav>
+
+    <h1><i class="fa-solid fa-circle-question" aria-hidden="true"></i> Centro de ayuda</h1>
+    <p class="ay-intro">Aquí explicamos, con palabras sencillas, los mensajes y problemas que pueden aparecer en Donapp
+        y qué hacer en cada caso.
+        Escribe una palabra del mensaje que ves, por ejemplo <em>código</em>, <em>contraseña</em> o <em>vencimiento</em>.</p>
+
+    <div class="ay-buscar">
+        <label for="ay-q">Buscar un mensaje o problema</label>
+        <input type="search" id="ay-q" autocomplete="off" placeholder="Ejemplo: contraseña, código, carga…">
+        <p id="ay-estado" role="status" aria-live="polite"></p>
+    </div>
+
+    <p class="ay-saltos">Ir a:
+        {% for titulo, icono, items in secciones %}<a href="#s{{ forloop.counter }}">{{ titulo }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+    </p>
+
+    {% for titulo, icono, items in secciones %}
+    <section class="ay-seccion" id="s{{ forloop.counter }}" aria-labelledby="t{{ forloop.counter }}">
+        <h2 id="t{{ forloop.counter }}"><i class="fa-solid {{ icono }}" aria-hidden="true"></i> {{ titulo }}</h2>
+        {% for ves, porque, hacer in items %}
+        <details class="ay-item">
+            <summary>{{ ves }}</summary>
+            <p><strong>¿Por qué pasa?</strong> {{ porque }}</p>
+            <p><strong>¿Qué hago?</strong> {{ hacer }}</p>
+        </details>
+        {% endfor %}
+    </section>
+    {% endfor %}
+
+    <section class="ay-contacto" aria-labelledby="ay-contacto">
+        <h2 id="ay-contacto"><i class="fa-solid fa-phone" aria-hidden="true"></i> Contacto</h2>
+        <p><a href="{% url 'soporte' %}"><b>Escribir al equipo (abre un ticket)</b></a>: necesitas una cuenta e iniciar sesión.
+            Si no puedes entrar a tu cuenta, usa el correo de abajo.</p>
+        <p>Si nada de esto resuelve tu problema, comunícate con la Fundación CES Waldorf indicando qué estabas haciendo,
+            el mensaje que apareció y la hora. Puedes escribir a <a href="mailto:donapp.co@gmail.com">donapp.co@gmail.com</a>
+            o visitarnos en Transversal 73 H Bis # 75B - 46 Sur, Sierra Morena V Sector, Ciudad Bolívar, Bogotá.</p>
+    </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    var q = document.getElementById('ay-q'), estado = document.getElementById('ay-estado');
+    var items = [].slice.call(document.querySelectorAll('.ay-item'));
+    function norm(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+    q.addEventListener('input', function () {
+        var t = norm(q.value.trim()), n = 0;
+        items.forEach(function (d) {
+            var ok = !t || norm(d.textContent).indexOf(t) !== -1;
+            d.hidden = !ok; if (ok) n++;
+            d.open = !!t && ok;
+        });
+        document.querySelectorAll('.ay-seccion').forEach(function (s) {
+            s.hidden = !!t && !s.querySelector('.ay-item:not([hidden])');
+        });
+        estado.textContent = t ? (n ? n + ' resultado(s).' : 'No encontramos ese mensaje. Prueba con otra palabra o escribe a la Fundación.') : '';
+    });
+})();
+</script>
+{% endblock %}

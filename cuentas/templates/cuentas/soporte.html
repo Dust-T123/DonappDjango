@@ -1,0 +1,46 @@
+{% extends 'core/layouts/app.html' %}
+{% load static %}
+{% block title %}Ayuda y contacto – Donapp{% endblock %}
+{% block styles %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'assets/css/ayuda.css' %}">
+{% endblock %}
+{% block content %}
+<main class="ay-wrap">
+    <nav class="ay-nav" aria-label="Navegación">
+        <a href="{% url 'ayuda' %}"><i class="fa-solid fa-circle-question"></i> Centro de ayuda</a>
+        <a href="{% if request.user.rol == 'administrador' %}{% url 'dashboard_administrador' %}{% elif request.user.rol == 'asistente' %}{% url 'dashboard_asistente' %}{% else %}{% url 'dashboard_usuario' %}{% endif %}">Volver a mi panel</a>
+        {% if es_equipo %}<a href="{% url 'soporte_bandeja' %}"><i class="fa-solid fa-inbox"></i> Bandeja de tickets{% if abiertos %} ({{ abiertos }} sin resolver){% endif %}</a>{% endif %}
+    </nav>
+    <h1><i class="fa-solid fa-headset" aria-hidden="true"></i> Ayuda y contacto</h1>
+    <p class="ay-intro">Antes de escribirnos, revisa el <a href="{% url 'ayuda' %}">Centro de ayuda</a>: tal vez tu problema ya tiene solución.
+        Si no, cuéntanos y te responderemos <b>por correo y en la sección «Avisos»</b>.</p>
+
+    <form method="post" action="{% url 'soporte_crear' %}" class="ay-buscar">
+        {% csrf_token %}
+        <label for="tk-tipo">¿Qué necesitas?</label>
+        <select id="tk-tipo" name="tipo" required style="width:100%;font-size:1.1rem;padding:12px;margin-bottom:12px">
+            {% for v, t in tipos %}<option value="{{ v }}">{{ t }}</option>{% endfor %}
+        </select>
+        <label for="tk-asunto">Asunto</label>
+        <input type="text" id="tk-asunto" name="asunto" maxlength="120" minlength="5" required placeholder="Ejemplo: No me llega el código al correo" style="margin-bottom:12px">
+        <label for="tk-mensaje">Cuéntanos qué pasó o qué necesitas</label>
+        <textarea id="tk-mensaje" name="mensaje" rows="6" maxlength="2000" minlength="20" required
+                  placeholder="Qué estabas haciendo, qué mensaje apareció y a qué hora."
+                  style="width:100%;font-size:1.1rem;padding:12px;border:2px solid #64748b;border-radius:8px"></textarea>
+        <p><small>Mínimo 20 caracteres. Máximo 3 tickets sin resolver y 5 por día. No escribas tu contraseña.</small></p>
+        <button type="submit" class="boton-moderno"><span>Enviar mensaje</span> <i class="fa-solid fa-paper-plane"></i></button>
+    </form>
+
+    <h2>Mis tickets</h2>
+    {% for t in tickets %}
+    <details class="ay-item" {% if t.respuesta %}open{% endif %}>
+        <summary>{{ t.numero }} · {{ t.asunto }} — <em>{{ t.get_estado_display }}</em></summary>
+        <p><strong>Enviado:</strong> {{ t.creado|date:"d/m/Y H:i" }} · {{ t.get_tipo_display }}</p>
+        <p style="white-space:pre-wrap">{{ t.mensaje }}</p>
+        {% if t.respuesta %}<p><strong>Respuesta del equipo ({{ t.respondido_en|date:"d/m/Y H:i" }}):</strong></p>
+        <p style="white-space:pre-wrap">{{ t.respuesta }}</p>{% else %}<p>Aún no tiene respuesta. Te avisaremos por correo y en «Avisos».</p>{% endif %}
+    </details>
+    {% empty %}<p>Todavía no has enviado mensajes.</p>{% endfor %}
+</main>
+{% endblock %}

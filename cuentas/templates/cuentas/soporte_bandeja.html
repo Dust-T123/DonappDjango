@@ -1,0 +1,55 @@
+{% extends 'core/layouts/app.html' %}
+{% load static %}
+{% block title %}Bandeja de tickets – Donapp{% endblock %}
+{% block styles %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'assets/css/ayuda.css' %}">
+{% endblock %}
+{% block content %}
+<main class="ay-wrap">
+    <nav class="ay-nav" aria-label="Navegación">
+        <a href="{% url 'soporte' %}"><i class="fa-solid fa-arrow-left"></i> Ayuda y contacto</a>
+        <a href="{% if request.user.rol == 'administrador' %}{% url 'dashboard_administrador' %}{% else %}{% url 'dashboard_asistente' %}{% endif %}">Mi panel</a>
+    </nav>
+    <h1><i class="fa-solid fa-inbox" aria-hidden="true"></i> Bandeja de tickets</h1>
+    <form method="get" class="ay-buscar">
+        <label for="f-estado">Filtrar por estado</label>
+        <select id="f-estado" name="estado" onchange="this.form.submit()" style="font-size:1.1rem;padding:10px">
+            <option value="">Todos</option>
+            {% for v, t in estados %}<option value="{{ v }}" {% if v == estado %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+        <noscript><button type="submit">Filtrar</button></noscript>
+    </form>
+
+    {% for t in pagina %}
+    <details class="ay-item" {% if t.estado != 'resuelto' %}open{% endif %}>
+        <summary>{{ t.numero }} · {{ t.asunto }} — <em>{{ t.get_estado_display }}</em></summary>
+        <p><strong>De:</strong> {{ t.usuario.nombre }} {{ t.usuario.apellido }} ({{ t.usuario.email }}) · {{ t.get_tipo_display }} · {{ t.creado|date:"d/m/Y H:i" }}</p>
+        <p style="white-space:pre-wrap">{{ t.mensaje }}</p>
+        {% if t.estado == 'resuelto' %}
+            <p><strong>Respondido por {{ t.respondido_por.nombre|default:"el equipo" }} el {{ t.respondido_en|date:"d/m/Y H:i" }}:</strong></p>
+            <p style="white-space:pre-wrap">{{ t.respuesta }}</p>
+        {% else %}
+        <form method="post" action="{% url 'soporte_responder' t.pk %}" style="padding:0 16px 16px">
+            {% csrf_token %}
+            <label for="r{{ t.pk }}"><strong>Tu respuesta</strong> (llega por correo y a los avisos de la persona)</label>
+            <textarea id="r{{ t.pk }}" name="respuesta" rows="4" minlength="{{ minimo }}" maxlength="2000"
+                      style="width:100%;font-size:1.05rem;padding:10px;border:2px solid #64748b;border-radius:8px"></textarea>
+            <p>
+                <button type="submit" name="accion" value="responder" class="boton-moderno"><span>Responder y resolver</span></button>
+                {% if t.estado == 'abierto' %}<button type="submit" name="accion" value="revision" formnovalidate class="boton-moderno"><span>Marcar en revisión</span></button>{% endif %}
+            </p>
+        </form>
+        {% endif %}
+    </details>
+    {% empty %}<p>No hay tickets{% if estado %} con ese estado{% endif %}.</p>{% endfor %}
+
+    {% if pagina.paginator.num_pages > 1 %}
+    <nav class="ay-nav" aria-label="Paginación">
+        {% if pagina.has_previous %}<a href="?estado={{ estado|urlencode }}&pag={{ pagina.previous_page_number }}">« Anterior</a>{% endif %}
+        <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+        {% if pagina.has_next %}<a href="?estado={{ estado|urlencode }}&pag={{ pagina.next_page_number }}">Siguiente »</a>{% endif %}
+    </nav>
+    {% endif %}
+</main>
+{% endblock %}

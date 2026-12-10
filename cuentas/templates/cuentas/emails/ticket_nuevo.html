@@ -1,0 +1,4 @@
+<p><b>Nuevo ticket {{ ticket.numero }}</b> ({{ ticket.get_tipo_display }})</p>
+<p><b>De:</b> {{ ticket.usuario.nombre }} {{ ticket.usuario.apellido }} &lt;{{ ticket.usuario.email }}&gt;<br><b>Asunto:</b> {{ ticket.asunto }}</p>
+<p style="white-space:pre-wrap">{{ ticket.mensaje }}</p>
+<p>Respóndelo desde Donapp: Ayuda y contacto &gt; Bandeja de tickets.</p>

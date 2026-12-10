@@ -22,7 +22,12 @@
 
     var links = $$('.site-nav-links a');
     var map = {};
-    links.forEach(function (a) { var t = $(a.getAttribute('href')); if (t) map[t.id] = a; });
+    links.forEach(function (a) {
+      var h = a.getAttribute('href') || '';
+      if (h.charAt(0) !== '#' || h.length < 2) return;   // «/ayuda/» no es un selector: rompía todo el script
+      var t = document.getElementById(h.slice(1));
+      if (t) map[t.id] = a;
+    });
     if (!('IntersectionObserver' in window)) return;
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) {
@@ -298,6 +303,10 @@
     dlg.addEventListener('close', function () { if (lastTrigger) lastTrigger.focus(); });
   }
 
-  function init() { initNav(); initReveal(); initPointerEffects(); initImpact(); initGallery(); }
+  function seguro(fn) { try { fn(); } catch (e) { if (window.console) console.error('landing.js:', fn.name, e); } }
+  function init() {
+    // La aparición al scroll va primero y cada bloque es independiente: si uno falla, el resto de la página sigue visible.
+    [initReveal, initNav, initPointerEffects, initImpact, initGallery].forEach(seguro);
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

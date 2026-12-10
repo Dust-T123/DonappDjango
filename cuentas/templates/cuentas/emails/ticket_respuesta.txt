@@ -1,0 +1,10 @@
+{% autoescape off %}Hola, {{ nombre }}
+
+Respondimos tu ticket {{ ticket.numero }} («{{ ticket.asunto }}»):
+
+{{ ticket.respuesta }}
+
+Si necesitas algo más, abre un nuevo ticket en Donapp, sección «Ayuda y contacto».
+
+Equipo Donapp
+{% endautoescape %}

@@ -1,0 +1,9 @@
+{% autoescape off %}Nuevo ticket {{ ticket.numero }} ({{ ticket.get_tipo_display }})
+
+De: {{ ticket.usuario.nombre }} {{ ticket.usuario.apellido }} <{{ ticket.usuario.email }}>
+Asunto: {{ ticket.asunto }}
+
+{{ ticket.mensaje }}
+
+Respóndelo desde Donapp: Ayuda y contacto > Bandeja de tickets.
+{% endautoescape %}

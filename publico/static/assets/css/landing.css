@@ -275,3 +275,10 @@ html[data-contrast="high"] .kpi-card, html[data-contrast="high"] .chart-card, ht
   .lb-prev { left: 8px; } .lb-next { right: 8px; } .lb-close { top: 10px; right: 10px; }
 }
 .lightbox { margin: auto; }
+
+/* Preguntas frecuentes */
+.faq-section { max-width: 860px; margin: 0 auto; padding: 3rem 1rem; }
+.faq-section details { border: 1px solid var(--border, rgba(127,127,127,.35)); border-radius: 10px; margin: .6rem 0; padding: .2rem 1rem; background: var(--ds-surface, transparent); }
+.faq-section summary { cursor: pointer; font-weight: 700; padding: .8rem 0; }
+.faq-section summary:focus-visible, .faq-section a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.faq-section p { margin: .2rem 0 1rem; line-height: 1.7; }

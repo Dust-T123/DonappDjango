@@ -1,0 +1,10 @@
+{% autoescape off %}Hola, {{ nombre }}
+
+Recibimos tu mensaje y ya quedó registrado con el número {{ ticket.numero }}.
+
+Asunto: {{ ticket.asunto }}
+
+El equipo de la Fundación lo revisará y te responderá por este correo y en la sección «Avisos» de Donapp.
+
+Equipo Donapp
+{% endautoescape %}

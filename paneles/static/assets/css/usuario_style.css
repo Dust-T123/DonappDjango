@@ -793,6 +793,24 @@ hr { border: none; border-top: 1px solid var(--border); }
     .form-grid-2   { grid-template-columns: 1fr; }
 }
 
+/* Cualquier botón del menú (copia de seguridad, etc.) luce igual que los enlaces */
+button.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 11px 14px;
+    font: inherit;
+    font-size: 0.93rem;
+    font-weight: 500;
+}
+button.nav-link:hover { background: var(--primary); color: #fff; }
+button.nav-link:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
 button.nav-link.logout {
     display: flex;
     align-items: center;
