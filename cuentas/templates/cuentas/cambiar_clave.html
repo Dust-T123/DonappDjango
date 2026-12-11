@@ -1,0 +1,23 @@
+{% extends 'core/layouts/app.html' %}
+{% block title %}Cambia tu contraseña — Donapp{% endblock %}
+{% block content %}
+<main style="max-width:480px;margin:40px auto;padding:0 16px;color:var(--text)">
+    <div class="card" style="padding:24px">
+        <h1 style="font-size:1.5rem"><i class="fa-solid fa-key" aria-hidden="true"></i> Cambia tu contraseña</h1>
+        <p>Entraste con una contraseña temporal que también conoce quien te registró. Por tu seguridad, elige una propia antes de continuar.</p>
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {% for campo in form %}
+            <div class="form-group" style="margin:12px 0">
+                <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo }}
+                {% for e in campo.errors %}<p role="alert" style="color:var(--tone-red-ink);margin:4px 0">{{ e }}</p>{% endfor %}
+            </div>
+            {% endfor %}
+            <p><small>Usa al menos 8 caracteres, con letras y números.</small></p>
+            <button type="submit" class="btn btn-primary">Guardar y continuar</button>
+        </form>
+        <form method="post" action="{% url 'logout' %}" style="margin-top:12px">{% csrf_token %}<button type="submit" class="btn btn-secondary">Salir</button></form>
+    </div>
+</main>
+{% endblock %}

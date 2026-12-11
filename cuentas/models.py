@@ -57,6 +57,8 @@ class Usuario(AbstractBaseUser, PermissionsMixin):
     necesidad = models.CharField(max_length=255, null=True, blank=True)
     prioridad = models.CharField(max_length=10, choices=PRIORIDADES, null=True, blank=True)
     prioridad_verificada_en = models.DateTimeField(null=True, blank=True)
+    # Clave temporal (carga masiva o registro por el equipo): se obliga a cambiarla en el primer ingreso.
+    debe_cambiar_clave = models.BooleanField(default=False)
     observacion_visita = models.CharField(max_length=500, null=True, blank=True)
     estado = models.CharField(max_length=10, choices=ESTADOS_USUARIO, default='activo')
     rol = models.CharField(max_length=15, choices=ROLES, default='donante')

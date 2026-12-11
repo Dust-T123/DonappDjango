@@ -23,7 +23,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from paneles.centro import avisos, prioridad, stock
+from paneles.centro import avisos, prioridad, riesgo, stock
 from donaciones.models import AsignacionStock, DonacionUsuario, Donacion
 from cuentas.models import Bitacora, CorreccionDatos, Usuario
 from eventos.models import Evento
@@ -281,8 +281,14 @@ def evaluar_solicitud(sol, nuevo, actor=None):
             motivo = ('su verificación venció' if p['verificada_en'] else
                       ('tiene una prioridad declarada pero ninguna visita la verificó' if p['declarada']
                        else 'no tiene prioridad asignada'))
-            ev.excepcion('prioridad_sin_verificar',
-                         f'{donante.nombre} {motivo}: la prioridad solo vale si una visita domiciliaria la confirma.',
+            sin_visita, detalle_riesgo = riesgo.evaluar(sol, donante)
+            if sin_visita:
+                ev.aviso('aprobacion_sin_visita', detalle_riesgo,
+                         'Caso de bajo riesgo: si estás de acuerdo, confirma. Quedará en la bitácora con esta justificación.')
+            else:
+                ev.excepcion('prioridad_sin_verificar',
+                         f'{donante.nombre} {motivo}: la prioridad solo vale si una visita domiciliaria la confirma. '
+                         f'No aplica la aprobación sin visita porque {"; ".join(detalle_riesgo)}.',
                          'Aprueba y realiza una visita domiciliaria (pestaña Visitas) y asigna la prioridad que observes. '
                          'Solo un administrador puede autorizar una excepción, con justificación escrita.')
         else:
@@ -429,6 +435,9 @@ def evaluar_donacion(don, nuevo, actor=None, fecha_vencimiento=None):
         if pendientes:
             ev.info('desbloquea', f'Al aprobarla se desbloquean {len(pendientes)} solicitud(es) en espera '
                                   f'({sum(s.cantidad for s in pendientes)} unidades pedidas).')
+        if don.origen == 'en_linea' and not don.recibida_en:
+            ev.info('recepcion_fisica', 'Aprobar significa que el objeto YA está en la Fundación y fue revisado: desde ese momento se puede reservar para otras personas.',
+                    'Si todavía no llegó, deja la donación pendiente; si llegó en mal estado, recházala con una observación.')
         ev.info('stock_resultante', f'El inventario recibirá {don.stock} unidad(es) de «{don.descripcion}».')
     elif nuevo == 'rechazada':
         ev.campos['observacion_obligatoria'] = True
@@ -638,15 +647,20 @@ def _correo(usuario, objeto, estado, observacion):
 @transaction.atomic
 def aplicar_donacion(don, nuevo, observacion, actor, resultado=None, fecha_vencimiento=None):
     anterior = don.estado
+    obs_anterior = don.observacion
     if fecha_vencimiento and not don.fecha_vencimiento:
         don.fecha_vencimiento = fecha_vencimiento
     if nuevo == 'aprobada' and anterior != 'aprobada':
         _, apto, motivo = stock.validar_lote(don.categoria, don.fecha_vencimiento)
         don.apto, don.motivo_no_apto = apto, motivo
+    if nuevo == 'aprobada' and not don.recibida_en:
+        don.recibida_en = timezone.now()
     don.estado = nuevo
     don.observacion = observacion or None
     don.save()
     donante = _donante_de(don)
+    if nuevo == anterior and observacion and observacion != obs_anterior and donante:
+        avisos.notificar(donante, 'Mensaje sobre tu donación', observacion, 'info', 'donaciones')
     if nuevo != anterior:
         nota = f'Donación #{don.id} «{don.descripcion}»: {anterior} → {nuevo} por {actor.nombre}.'
         if observacion:
@@ -666,9 +680,10 @@ def aplicar_donacion(don, nuevo, observacion, actor, resultado=None, fecha_venci
 
 
 @transaction.atomic
-def aplicar_solicitud(sol, nuevo, observacion, actor, resultado=None):
+def aplicar_solicitud(sol, nuevo, observacion, actor, resultado=None, entregadas=None):
     anterior = sol.estado
     detalle = ''
+    obs_anterior = sol.observacion
     if nuevo != anterior:
         if nuevo == 'aprobada':
             try:
@@ -679,15 +694,23 @@ def aplicar_solicitud(sol, nuevo, observacion, actor, resultado=None):
         elif anterior == 'aprobada' and nuevo in ('pendiente', 'rechazada', 'cancelada'):
             detalle = f'Devueltas al stock {stock.liberar(sol)} unidad(es).'
         elif nuevo == 'completada':
-            detalle = f'Entregadas {stock.entregar(sol)} unidad(es).'
+            reservadas = stock.reservado(sol)
+            entregadas_n = stock.entregar(sol, entregadas)
+            detalle = f'Entregadas {entregadas_n} unidad(es).'
+            if entregadas_n < reservadas:
+                detalle += f' Las {reservadas - entregadas_n} restantes no se retiraron y volvieron al stock.'
     sol.estado, sol.observacion, sol.gestor = nuevo, observacion or None, actor
     sol.save(update_fields=['estado', 'observacion', 'gestor'])
+    if nuevo == anterior and observacion and observacion != obs_anterior and sol.solicitante:
+        avisos.notificar(sol.solicitante, 'Mensaje sobre tu solicitud', observacion, 'info', 'solicitudes')
     if nuevo != anterior:
         nota = f'Solicitud #{sol.id} «{sol.descripcion}» ×{sol.cantidad}: {anterior} → {nuevo} por {actor.nombre}. {detalle}'
         if observacion:
             nota += f' Observación: {observacion}.'
         extra = resumen_decision(None, resultado, actor) if resultado else ''
-        anotar(sol.solicitante, actor, 'excepcion' if resultado and resultado.excepcion else 'decision',
+        sin_visita = bool(resultado and any(m.startswith(riesgo.PREFIJO) for m in resultado.avisos_confirmados))
+        anotar(sol.solicitante, actor,
+               'excepcion' if resultado and resultado.excepcion else (riesgo.TIPO_BITACORA if sin_visita else 'decision'),
                nota + (f' ({extra})' if extra else ''))
         if sol.solicitante:
             texto = ''

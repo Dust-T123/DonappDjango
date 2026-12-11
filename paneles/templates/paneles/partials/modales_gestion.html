@@ -31,6 +31,8 @@
             <select name="estado" id="sol_estado" class="form-input" onchange="actualizarHintObservacion('sol_estado','sol_obs_hint','sol_obs','sol_obs_err')">
                 <option value="pendiente">Pendiente</option><option value="aprobada">Aprobada</option><option value="rechazada">Rechazada</option><option value="completada">Completada</option><option value="cancelada">Cancelada</option>
             </select></div>
+        <div class="form-group"><label>Unidades entregadas <small>(solo al completar; vacío = todas las reservadas)</small></label>
+            <input type="number" name="cantidad_entregada" class="form-input" min="1" max="9999" placeholder="Todas"></div>
         <div class="form-group"><label>Observación <span id="sol_obs_hint">(opcional)</span></label>
             <textarea name="observacion" id="sol_obs" class="form-input" rows="3" placeholder="Añade una observación..." maxlength="200"></textarea>
             <small id="sol_obs_err" class="field-error" style="display:none;"><i class="fa-solid fa-triangle-exclamation"></i> La observación es obligatoria al rechazar.</small></div>
@@ -159,6 +161,8 @@
         <div class="form-group"><label>Cantidad disponible *</label><input type="number" name="cantidad" class="form-input" required min="1" max="9999" value="1"></div>
         <div class="form-group" id="lote_grp_venc" style="display:none"><label>Fecha de vencimiento *</label><input type="date" name="fecha_vencimiento" class="form-input"></div>
         <div id="lote_atributos"></div>
+        <div class="form-group"><label>¿De dónde viene? *</label><select name="origen" class="form-input"><option value="presencial">Donación de una persona en la sede</option><option value="compra">Compra de la Fundación</option><option value="fundacion">Aporte de la Fundación</option></select></div>
+        <div class="form-group"><label>Correo de quien dona <small>(opcional: queda registrado su aporte)</small></label><input type="email" name="donante_correo" class="form-input" maxlength="150" placeholder="persona@correo.com"></div>
         <div class="form-group"><label>Origen o motivo *</label><input type="text" name="motivo" class="form-input" required minlength="5" maxlength="200" placeholder="Compra, entrega en sede, corrección de conteo..."></div>
         <div class="modal-footer">
             <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Guardar</button>

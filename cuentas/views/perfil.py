@@ -30,6 +30,7 @@ def perfil_donante_actualizar(request):
     usuario.necesidad = c['necesidad'] or None
     if c['password']:
         usuario.set_password(c['password'])
+        usuario.debe_cambiar_clave = False
     usuario.save()
     if c['password']:
         update_session_auth_hash(request, usuario)  # mantiene la sesión abierta tras cambiar la clave
@@ -114,6 +115,7 @@ def perfil_confirmar_password(request):
         messages.error(request, 'El código es incorrecto o ya expiró. Solicita uno nuevo.')
         return volver_al_panel(request, 'perfil')
     request.user.set_password(form.cleaned_data['password'])
+    request.user.debe_cambiar_clave = False
     request.user.save()
     update_session_auth_hash(request, request.user)
     request.session.pop('pw_codigo', None)

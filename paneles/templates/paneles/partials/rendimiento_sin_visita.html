@@ -1,0 +1,9 @@
+<div class="card">
+    <h3>Ayudas aprobadas sin visita domiciliaria</h3>
+    <p>Casos sencillos donde sobra stock: se entregan sin visita y quedan registrados con su motivo, para que el equipo pueda revisarlos.</p>
+    {% if rd_sin_visita %}
+    <table class="data-table"><thead><tr><th>Fecha</th><th>Persona</th><th>Aprobó</th><th>¿Qué se hizo y por qué?</th></tr></thead><tbody>
+    {% for b in rd_sin_visita %}<tr><td>{{ b.fecha|date:"d/m/Y" }}</td><td>{{ b.donante.nombre }} {{ b.donante.apellido }}</td><td>{{ b.autor.nombre|default:"—" }}</td><td>{{ b.texto }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<p>Todavía no hay ayudas aprobadas sin visita.</p>{% endif %}
+</div>

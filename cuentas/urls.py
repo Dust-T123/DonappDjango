@@ -15,6 +15,7 @@ urlpatterns = [
     path('soporte/bandeja/<int:pk>/responder/', views.soporte_responder, name='soporte_responder'),
     path('login/exito/', views.login_exitoso, name='login_exitoso'),
     path('logout/', views.logout_view, name='logout'),
+    path('cuenta/cambiar-clave/', views.cambiar_clave_inicial, name='cambiar_clave_inicial'),
     path('registro/', views.registro_view, name='registro'),
     path('recuperar/', views.DonappRecuperarView.as_view(), name='recuperar'),
     path('restablecer/<uidb64>/<token>/', views.DonappRestablecerView.as_view(), name='restablecer'),

@@ -15,6 +15,22 @@ from django.shortcuts import redirect
 _REFRESCO_SEG = 30
 
 
+class ClaveTemporalMiddleware:
+    """Quien entra con una clave temporal solo puede cambiarla (o salir) antes de usar Donapp."""
+
+    LIBRES = ('/cuenta/cambiar-clave/', '/logout/', '/static/', '/media/')
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        u = getattr(request, 'user', None)
+        if u is not None and u.is_authenticated and getattr(u, 'debe_cambiar_clave', False) \
+                and not request.path.startswith(self.LIBRES):
+            return redirect('cambiar_clave_inicial')
+        return self.get_response(request)
+
+
 class SesionSeguraMiddleware:
     def __init__(self, get_response):
         self.get_response = get_response

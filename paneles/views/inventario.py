@@ -4,15 +4,17 @@ import json
 
 from django.contrib import messages
 from django.db import transaction
+from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
 from categorias import atributos
 from categorias.models import Categoria
+from cuentas.models import Usuario
 from core.vistas import a_panel
 from cuentas.decorators import rol_requerido
-from donaciones.models import Donacion, MovimientoStock
+from donaciones.models import DonacionUsuario, Donacion, MovimientoStock
 from paneles.centro import stock
 
 STAFF = rol_requerido('asistente', 'administrador')
@@ -80,13 +82,25 @@ def _agregar(datos, actor):
     descripcion = _texto(datos, 'descripcion', 'Artículo', 5)
     cantidad = _cantidad(datos)
     motivo = _texto(datos, 'motivo', 'Origen o motivo', MOTIVO_MIN)
+    origen = datos.get('origen') or 'fundacion'
+    if origen not in ('presencial', 'compra', 'fundacion'):
+        raise Rechazo('Elige de dónde viene el artículo.')
+    donante = None
+    correo = (datos.get('donante_correo') or '').strip().lower()
+    if correo:
+        donante = Usuario.objects.filter(email__iexact=correo, rol='donante').first()
+        if donante is None:
+            raise Rechazo('No hay ninguna cuenta con ese correo. Regístrala primero o deja el campo vacío.')
     vence = _vencimiento(datos, categoria)
     error, apto, razon = stock.validar_lote(categoria, vence)
     if error:
         raise Rechazo(error)
     lote = Donacion.objects.create(
         descripcion=descripcion, categoria=categoria, stock=cantidad, estado='aprobada', observacion=motivo,
-        fecha_vencimiento=vence, apto=apto, motivo_no_apto=razon, atributos=_atributos(categoria, datos))
+        fecha_vencimiento=vence, apto=apto, motivo_no_apto=razon, atributos=_atributos(categoria, datos),
+        origen=origen, recibida_en=timezone.now())
+    if donante:
+        DonacionUsuario.objects.create(donante=donante, donacion=lote)    # la persona queda con su aporte registrado
     _anotar(lote, actor, 'ingreso', motivo, 0, '' if apto else f'Entró como no apto: {razon}')
     return f'«{descripcion}» ingresó al inventario.' if apto else f'Ingresó como NO APTO: {razon}'
 

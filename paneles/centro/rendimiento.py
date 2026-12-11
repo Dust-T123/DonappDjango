@@ -76,6 +76,7 @@ def calcular(anio, mes):
         'donaciones_recibidas': don.count(), 'unidades_recibidas': unidades_don,
         'donaciones_rechazadas': Donacion.objects.filter(
             fecha_creacion__gte=inicio, fecha_creacion__lt=fin, estado='rechazada').count(),
+        'lotes_fundacion': Donacion.objects.filter(fecha_creacion__gte=inicio, fecha_creacion__lt=fin).exclude(origen='en_linea').count(),
         'pendientes': pendientes.count(),
         'unidades_pedidas': pendientes.aggregate(t=Sum('cantidad'))['t'] or 0,
         'hogares_por_ayudar': len(por_ayudar),
@@ -159,6 +160,8 @@ def detalle(m):
          'Solo cuentan las aprobadas o completadas: son las que realmente se convierten en ayuda.'),
         ('Donaciones rechazadas', m['donaciones_rechazadas'],
          'Se rechazan por estado, vencimiento o falta de datos. Si suben, hay que explicar mejor qué se puede donar.'),
+        ('Lotes que ingresó la Fundación (compras y donaciones en la sede)', m['lotes_fundacion'],
+         'Cuenta lo que entró al inventario sin pasar por la página; sirve para ver cuánto de la ayuda sale de compras o de personas que vienen a la sede.'),
         ('Solicitudes pendientes hoy', m['pendientes'],
          f'Son {m["unidades_pedidas"]} unidades por cubrir para {m["hogares_por_ayudar"]} hogares: el trabajo que queda por hacer.'),
         ('Espera media (días)', m['antiguedad_media'],
@@ -175,7 +178,11 @@ def operacion():
     por_aprobar = Donacion.objects.filter(estado='pendiente').count()
     fecha_vieja = pend.order_by('fecha_creacion').values_list('fecha_creacion', flat=True).first()
     dias = (ahora - fecha_vieja).days if fecha_vieja else 0
+    sin_retirar = (AsignacionStock.objects.filter(estado='reservada', fecha__lt=ahora - timedelta(days=15))
+                   .values('solicitud').distinct().count())
     return [
+        ('Aprobadas hace más de 15 días sin retirar', sin_retirar,
+         'Tienen unidades apartadas que nadie más puede usar. Contacta a la persona o cancela la solicitud para devolverlas al stock.' if sin_retirar else 'Nada apartado de más.'),
         ('Solicitudes por revisar', pend.count(),
          'Cada una es un hogar esperando respuesta. Revisarlas pronto evita que se acumulen.'),
         ('Pendientes hace más de 7 días', viejas,

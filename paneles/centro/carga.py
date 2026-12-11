@@ -301,7 +301,7 @@ def _fila_usuario(f, actor, ctx):
     c = form.cleaned_data
     es_donante = rol == 'donante'
     Usuario.objects.create_user(
-        email=c['email'], password=None if ctx.get('simular') else clave, rol=rol, estado=c.get('estado') or 'activo', nombre=c['nombre'],
+        email=c['email'], password=None if ctx.get('simular') else clave, debe_cambiar_clave=True, rol=rol, estado=c.get('estado') or 'activo', nombre=c['nombre'],
         apellido=c['apellido'], tipo_documento=c['tipoDocumento'], num_documento=c['numDocumento'],
         fecha_nacimiento=c['fechaNacimiento'], direccion=c['direccion'], telefono=c['telefono'],
         necesidad=(c['necesidad'] or None) if es_donante else None,

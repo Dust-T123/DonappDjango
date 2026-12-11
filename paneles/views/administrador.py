@@ -38,6 +38,8 @@ def dashboard_administrador(request):
         usuarios = usuarios.filter(rol=g['rol'])
     if g.get('prioridad') in ORDEN_PRIORIDAD:
         usuarios = usuarios.filter(prioridad=g['prioridad'])
+    elif g.get('prioridad') == 'sin':
+        usuarios = usuarios.filter(rol='donante', prioridad__isnull=True)
     if g.get('sort') == 'prioridad':
         usuarios = usuarios.annotate(_r=_rank_prioridad('prioridad')).order_by('_r', '-id')
     else:

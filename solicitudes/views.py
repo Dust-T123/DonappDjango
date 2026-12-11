@@ -105,8 +105,16 @@ def solicitud_estado(request, pk):
     if not resultado.ok:
         (messages.warning if resultado.nivel == 'warning' else messages.error)(request, resultado.mensaje)
         return volver_al_panel(request, 'donapp')
+    entregadas = None
+    if nuevo == 'completada' and (request.POST.get('cantidad_entregada') or '').strip():
+        texto = request.POST['cantidad_entregada'].strip()
+        reservadas = stock.reservado(solicitud)
+        if not texto.isdigit() or not 1 <= int(texto) <= reservadas:
+            messages.error(request, f'Las unidades entregadas deben estar entre 1 y {reservadas} (lo reservado).')
+            return volver_al_panel(request, 'donapp')
+        entregadas = int(texto)
     try:
-        decisiones.aplicar_solicitud(solicitud, nuevo, observacion, request.user, resultado)
+        decisiones.aplicar_solicitud(solicitud, nuevo, observacion, request.user, resultado, entregadas)
     except decisiones.ErrorDeDecision as e:
         messages.error(request, str(e))
         return volver_al_panel(request, 'donapp')

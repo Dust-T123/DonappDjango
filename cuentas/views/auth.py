@@ -192,3 +192,8 @@ class DonappRestablecerView(SuccessMessageMixin, PasswordResetConfirmView):
     success_url = reverse_lazy('login')
     success_message = 'Contraseña restablecida. Ya puedes iniciar sesión.'
     post_reset_login = False
+
+    def form_valid(self, form):
+        respuesta = super().form_valid(form)
+        Usuario.objects.filter(pk=form.user.pk).update(debe_cambiar_clave=False)
+        return respuesta

@@ -64,7 +64,7 @@
                 <p class="text-muted">Unidades retenidas por vencimiento o restricción de categoría: <strong>{{ total_unidades_no_aptas }}</strong></p>
                 <div class="table-wrap"><table>
                     <thead><tr><th>Artículo</th><th>Categoría</th><th>Unidades</th><th>Motivo</th></tr></thead>
-                    <tbody>{% for l in lotes_no_aptos %}<tr><td>{{ l.descripcion }}</td><td>{{ l.categoria.nombre|default:"—" }}</td><td>{{ l.stock }}</td><td>{{ l.motivo }}</td></tr>{% endfor %}</tbody>
+                    <tbody>{% for l in lotes_no_aptos %}<tr><td>{{ l.descripcion }}</td><td>{{ l.categoria.nombre|default:"—" }}<br><small class="text-muted">{{ l.get_origen_display }}</small></td><td>{{ l.stock }}</td><td>{{ l.motivo }}</td></tr>{% endfor %}</tbody>
                 </table></div>
             </div>
             {% endif %}

@@ -240,12 +240,33 @@ def liberar(solicitud):
     return total
 
 
-def entregar(solicitud):
-    """Marca como entregadas las unidades reservadas. Devuelve el total."""
+def entregar(solicitud, cantidad=None):
+    """Marca como entregadas las unidades reservadas. Devuelve el total entregado.
+
+    Si `cantidad` es menor que lo reservado (la persona se llevó solo una parte), las unidades que no
+    se retiraron vuelven al stock y quedan anotadas como liberadas.
+    """
     asignaciones = AsignacionStock.objects.filter(solicitud=solicitud, estado='reservada')
     total = asignaciones.aggregate(t=Sum('cantidad'))['t'] or 0
-    asignaciones.update(estado='entregada')
-    return total
+    if cantidad is None or cantidad >= total:
+        asignaciones.update(estado='entregada')
+        return total
+    por_entregar = cantidad
+    for a in asignaciones.select_for_update().order_by('id'):
+        llevar = min(a.cantidad, por_entregar)
+        por_entregar -= llevar
+        sobrante = a.cantidad - llevar
+        if sobrante:
+            lote = Donacion.objects.select_for_update().get(pk=a.donacion_id)
+            lote.stock += sobrante
+            lote.save(update_fields=['stock'])
+            AsignacionStock.objects.create(solicitud=solicitud, donacion=lote, cantidad=sobrante, estado='liberada')
+        if llevar:
+            a.cantidad, a.estado = llevar, 'entregada'
+        else:
+            a.estado = 'liberada'
+        a.save(update_fields=['cantidad', 'estado'])
+    return cantidad
 
 
 def reservado(solicitud):

@@ -23,7 +23,7 @@ def usuario_crear(request):
     c = form.cleaned_data
     es_donante = c['rol'] == 'donante'
     Usuario.objects.create_user(
-        email=c['email'], password=c['password'], rol=c['rol'], estado=c['estado'],
+        email=c['email'], password=c['password'], rol=c['rol'], estado=c['estado'], debe_cambiar_clave=not request.POST.get('clave_propia'),
         nombre=c['nombre'], apellido=c['apellido'], tipo_documento=c['tipoDocumento'],
         num_documento=c['numDocumento'], fecha_nacimiento=c['fechaNacimiento'], direccion=c['direccion'],
         telefono=c['telefono'],
@@ -75,6 +75,7 @@ def usuario_editar(request, pk):
     usuario.observacion_visita = (c['observacion_visita'] or None) if es_donante else None
     if c['password']:
         usuario.set_password(c['password'])
+        usuario.debe_cambiar_clave = usuario.pk != request.user.pk and not request.POST.get('clave_propia')   # la clave la conoce el equipo: debe cambiarla
     usuario.save()
     messages.success(request, 'Usuario actualizado.' + (' La prioridad quedó SIN VERIFICAR: se confirma con una visita domiciliaria.' if reinicia and nueva_prioridad else ''))
     return a_panel(PANEL_ADMIN, 'usuarios')
@@ -119,7 +120,7 @@ def donante_crear(request):
         return a_panel(PANEL_ASISTENTE, 'donantes')
     c = form.cleaned_data
     Usuario.objects.create_user(
-        email=c['email'], password=c['password'], rol='donante', estado='activo',
+        email=c['email'], password=c['password'], rol='donante', estado='activo', debe_cambiar_clave=not request.POST.get('clave_propia'),
         nombre=c['nombre'], apellido=c['apellido'], tipo_documento=c['tipoDocumento'],
         num_documento=c['numDocumento'], fecha_nacimiento=c['fechaNacimiento'], direccion=c['direccion'],
         telefono=c['telefono'], necesidad=c['necesidad'] or None, prioridad=c['prioridad'] or None,
@@ -153,6 +154,7 @@ def donante_editar(request, pk):
     donante.observacion_visita = c['observacion_visita'] or None
     if c['password']:
         donante.set_password(c['password'])
+        donante.debe_cambiar_clave = not request.POST.get('clave_propia')
     donante.save()
     messages.success(request, 'Donante/solicitante actualizado correctamente.')
     return a_panel(PANEL_ASISTENTE, 'donantes')

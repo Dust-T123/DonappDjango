@@ -22,5 +22,6 @@
         {% for n, v, p in rd_detalle %}<tr><td>{{ n }}</td><td><strong>{{ v }}</strong></td><td>{{ p }}</td></tr>{% endfor %}
         </tbody></table>
     </div>
+    {% include 'paneles/partials/rendimiento_sin_visita.html' %}
     {% include 'paneles/partials/rendimiento_escasez.html' %}
 </div>

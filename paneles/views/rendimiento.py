@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from cuentas.decorators import rol_requerido
-from paneles.centro import analisis, escasez, rendimiento
+from paneles.centro import analisis, escasez, rendimiento, riesgo
 
 
 def _mes(texto):
@@ -43,7 +43,7 @@ def contexto_rendimiento(request, completo):
         'rd_meses': _opciones_meses(), 'rd_mes': f'{anio}-{mes:02d}', 'rd_invalido': invalido,
         'rd_escasez': escasez.panorama(), 'rd_recomendaciones': analisis.recomendaciones(),
         'rd_dias_descanso': escasez.DIAS_DESCANSO, 'rd_generado': timezone.now(),
-        'rd_operacion': rendimiento.operacion(),
+        'rd_operacion': rendimiento.operacion(), 'rd_sin_visita': riesgo.recientes(),
     }
     if completo:
         ctx['rd_resumen'] = rendimiento.redactar(m, filas, cumplidas)

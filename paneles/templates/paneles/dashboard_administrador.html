@@ -169,6 +169,7 @@
                         <option value="alta"  {% if request.GET.prioridad == 'alta' %}selected{% endif %}>🔴 Alta</option>
                         <option value="media" {% if request.GET.prioridad == 'media' %}selected{% endif %}>🟡 Media</option>
                         <option value="baja"  {% if request.GET.prioridad == 'baja' %}selected{% endif %}>🟢 Baja</option>
+                        <option value="sin" {% if request.GET.prioridad == 'sin' %}selected{% endif %}>⚪ Sin prioridad</option>
                     </select>
                     <select name="sort" class="form-input sel-small" onchange="this.form.submit()">
                         <option value="">Más recientes</option>
@@ -434,6 +435,7 @@
                     <input type="tel" name="telefono" class="form-input" required pattern="[0-9]{10}" maxlength="10"
                            placeholder="Ingrese el número de contacto">
                 </div>
+<div class="form-group"><label style="font-weight:400"><input type="checkbox" name="clave_propia" value="1"> La persona escribió su propia contraseña (no se le pedirá cambiarla)</label></div>
                 <div class="form-group">
                     <label>Contraseña *</label>
                     <div class="pass-wrap">
@@ -569,6 +571,7 @@
                         <option value="inactivo">Inactivo</option>
                     </select>
                 </div>
+<div class="form-group"><label style="font-weight:400"><input type="checkbox" name="clave_propia" value="1"> La persona escribió su propia contraseña (no se le pedirá cambiarla)</label></div>
                 <div class="form-group">
                     <label>Nueva contraseña <small>(vacío = no cambiar)</small></label>
                     <div class="pass-wrap">

@@ -11,6 +11,10 @@ from cuentas.models import Usuario
 
 ESTADOS_DONACION = opciones('pendiente', 'aprobada', 'cancelada', 'completada', 'rechazada')
 
+# De dónde viene el lote: publicada en la página, entregada en la sede, comprada o aportada por la Fundación.
+ORIGENES = [('en_linea', 'Publicada en la página'), ('presencial', 'Donación en la sede'),
+            ('compra', 'Compra de la Fundación'), ('fundacion', 'Aporte de la Fundación')]
+
 
 class Donacion(models.Model):
     descripcion = models.CharField(max_length=200)
@@ -27,6 +31,9 @@ class Donacion(models.Model):
     motivo_no_apto = models.CharField(max_length=200, null=True, blank=True)
     # Datos propios de la categoría (talla, estado, tiempo de uso...). Ver categorias/atributos.py
     atributos = models.JSONField(null=True, blank=True)
+    origen = models.CharField(max_length=12, choices=ORIGENES, default='en_linea', db_default='en_linea')
+    # Cuándo el objeto estuvo físicamente en la Fundación y fue revisado (al aprobar o al ingresarlo).
+    recibida_en = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'core_donacion'

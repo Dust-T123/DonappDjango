@@ -8,6 +8,7 @@ from .auth import (  # noqa: F401
     DonappRecuperarView,
     DonappRestablecerView,
 )
+from .clave import cambiar_clave_inicial  # noqa: F401
 from .perfil import (  # noqa: F401
     perfil_donante_actualizar,
     perfil_donante_solicitar_correccion,

@@ -51,6 +51,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'cuentas.middleware.SesionSeguraMiddleware',   # va después de sesión, auth y mensajes
+    'cuentas.middleware.ClaveTemporalMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -191,4 +192,13 @@ METAS_RENDIMIENTO = {
     'unidades_entregadas': 200,
     'unidades_recibidas': 300,
     'antiguedad_max': 15,
+}
+
+
+# Aprobación sin visita domiciliaria para casos de bajo riesgo (ver paneles/centro/riesgo.py).
+APROBACION_SIN_VISITA = {
+    'cantidad_max': 3,    # unidades máximas por solicitud
+    'holgura_min': 10,    # unidades que deben sobrar después de entregar
+    'tope': 2,            # aprobaciones sin visita permitidas por persona...
+    'dias': 90,           # ...en este número de días
 }

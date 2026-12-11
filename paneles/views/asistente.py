@@ -42,6 +42,8 @@ def dashboard_asistente(request):
         donantes = donantes.filter(Q(nombre__icontains=s) | Q(apellido__icontains=s) | Q(email__icontains=s))
     if g.get('cli_prioridad') in ORDEN_PRIORIDAD:
         donantes = donantes.filter(prioridad=g['cli_prioridad'])
+    elif g.get('cli_prioridad') == 'sin':
+        donantes = donantes.filter(prioridad__isnull=True)
     donantes = donantes.order_by(
         {'az': 'nombre', 'za': '-nombre'}.get(g.get('cli_sort'), '-id')
     ) if g.get('cli_sort') != 'prioridad' else donantes.annotate(_r=_rank_prioridad('prioridad')).order_by('_r', '-id')

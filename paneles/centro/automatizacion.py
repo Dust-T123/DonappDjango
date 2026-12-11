@@ -10,7 +10,7 @@ from datetime import timedelta
 from django.core.cache import cache
 from django.utils import timezone
 
-from paneles.centro import avisos, prioridad, stock
+from paneles.centro import riesgo, avisos, prioridad, stock
 from categorias.models import Categoria
 from donaciones.models import Donacion
 from solicitudes.models import Solicitud
@@ -25,6 +25,8 @@ INTERVALO_MIN = 10
 def crear_visita_verificacion(usuario, solicitud):
     """Crea (si hace falta) la visita que verificará la prioridad de quien pide ayuda."""
     if usuario is None or usuario.rol != 'donante' or prioridad.estado_prioridad(usuario)['verificada']:
+        return None
+    if riesgo.evaluar(solicitud, usuario)[0]:     # bajo riesgo: se puede aprobar sin visita
         return None
     if VisitaDomiciliaria.objects.filter(usuario=usuario, estado__in=('pendiente', 'aprobada')).exists():
         return None
